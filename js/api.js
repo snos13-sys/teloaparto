@@ -16,6 +16,7 @@
     over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
     over_email_send_rate_limit: 'Demasiados intentos. Espera unos minutos.',
     mfa_verification_failed: 'El código no es correcto o ya venció.',
+    PGRST202: 'Esta parte todavía no está lista. Intenta más tarde.',
     signup_disabled: 'Por ahora no se están recibiendo registros.'
   };
 
@@ -153,8 +154,19 @@
   };
   const ligaWa = (numero, texto) => 'https://wa.me/52' + numero + '?text=' + encodeURIComponent(texto);
 
+  // Letra blanca u oscura según qué tan claro sea el color de la tienda.
+  function tema(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    const luz = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const s = document.documentElement.style;
+    s.setProperty('--marca', hex);
+    s.setProperty('--sobre', luz > 0.3 ? '#1f1720' : '#fff');
+    s.setProperty('--acento', luz > 0.18 ? 'var(--tinta)' : hex);     // color de letra sobre blanco
+    document.querySelector('meta[name=theme-color]').content = hex;
+  }
+
   // Llamadas sin sesión, para la página pública de las tiendas.
   const publico = (nombre, datos) => pedir('/rest/v1/rpc/' + nombre, { metodo: 'POST', datos });
 
-  Object.assign(window.TLA, { crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa });
+  Object.assign(window.TLA, { crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa, tema });
 })();

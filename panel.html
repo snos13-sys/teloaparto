@@ -18,7 +18,7 @@
 <main class="hoja panel">
 <header id="cabeza" hidden>
   <div class="barra"><strong class="tienda" id="nombre"></strong><button type="button" class="chico" id="salir">Salir</button></div>
-  <nav id="menu" aria-label="Secciones"><a href="#productos">Productos</a><a href="#tienda">Mi tienda</a></nav>
+  <nav id="menu" aria-label="Secciones"><a href="#pedidos">Pedidos <span class="globo" id="nPedidos" hidden></span></a><a href="#productos">Productos</a><a href="#tienda">Mi tienda</a></nav>
 </header>
 <section id="cargando" data-vista><p class="suave">Cargando…</p></section>
 <section id="fallo" data-vista hidden>
@@ -40,13 +40,45 @@
   <h1>Mi tienda</h1>
   <div class="recuadro"><span class="etiqueta" id="estado"></span><p id="texto"></p></div>
   <dl>
-    <div class="dato"><dt>Dirección</dt><dd id="direccion"></dd></div>
+    <div class="dato"><dt>Dirección</dt><dd><a id="direccion" target="_blank" rel="noopener"></a></dd></div>
     <div class="dato"><dt>Giro</dt><dd id="dato-giro"></dd></div>
     <div class="dato"><dt>WhatsApp</dt><dd id="dato-wa"></dd></div>
     <div class="dato" id="filaPlan"><dt>Plan</dt><dd id="dato-plan"></dd></div>
     <div class="dato" id="filaVence"><dt>Vence</dt><dd id="dato-vence"></dd></div>
   </dl>
-  <button class="completo" type="button" id="actualizar">Actualizar</button>
+  <div class="botones"><a class="boton principal" id="irAjustes" href="#ajustes">Ajustes</a><button type="button" id="copiarLiga">Copiar liga</button><button type="button" id="actualizar">Actualizar</button></div>
+</section>
+<section id="pedidos" data-vista hidden>
+  <div class="barra"><h1>Pedidos</h1><button type="button" class="chico" id="actualizarPedidos">Actualizar</button></div>
+  <div class="tabs" id="tabsPedidos" role="group" aria-label="Ver pedidos"></div>
+  <p class="aviso-ok" id="avisoPedido" role="status"></p>
+  <p class="error-chico" id="errorPedidos" role="alert"></p>
+  <ul class="pedidos" id="listaPedidos"></ul>
+  <p class="recuadro" id="sinPedidos" hidden></p>
+  <button type="button" class="completo" id="masPedidos" hidden>Ver más</button>
+</section>
+<section id="ajustes" data-vista hidden>
+  <a class="volver" href="#tienda">‹ Mi tienda</a>
+  <h1>Ajustes</h1>
+  <form id="fAjustes" novalidate>
+    <label>Nombre de la tienda <input id="a-nombre" maxlength="60" autocomplete="off"></label>
+    <label>Giro <input id="a-giro" maxlength="40" autocomplete="off"></label>
+    <label>WhatsApp donde recibes pedidos <input id="a-wa" type="tel" maxlength="20"></label>
+    <h2>Imagen</h2>
+    <div class="logo-fila"><img id="a-logo" alt="Logo de tu tienda" hidden>
+      <label class="boton subir"><span id="a-logoTexto">Subir logo</span><input id="a-archivo" type="file" accept="image/*"></label>
+      <button type="button" id="a-quitarLogo" hidden>Quitar</button></div>
+    <p class="error-chico" id="errorLogo" role="alert"></p>
+    <label class="color-fila">Color de tu tienda <input id="a-color" type="color"></label>
+    <h2>Apartados</h2>
+    <label>Plazo para confirmar <select id="a-dias"><option value="1">1 día</option><option value="2">2 días</option></select></label>
+    <p class="suave linea">El apartado vence a la hora de cierre y los días cerrados no cuentan. Si no marcas ningún día, son 24 o 48 horas exactas.</p>
+    <h2>Horario</h2>
+    <ul class="horario" id="a-horario"></ul>
+    <button type="button" class="chico copiar" id="a-copiar">Poner a todos las horas del primer día abierto</button>
+    <label>Zona horaria <select id="a-zona"><option value="America/Mexico_City">Centro (Ciudad de México)</option><option value="America/Cancun">Sureste (Quintana Roo)</option><option value="America/Mazatlan">Pacífico (Sinaloa, Nayarit, BCS)</option><option value="America/Hermosillo">Sonora</option><option value="America/Tijuana">Noroeste (Baja California)</option></select></label>
+    <div class="fija"><p class="error" id="errorAjustes" role="alert"></p><p class="aviso-ok" id="okAjustes" role="status"></p><button class="principal" id="guardarAjustes">Guardar ajustes</button></div>
+  </form>
 </section>
 <section id="productos" data-vista hidden>
   <div class="barra"><h1>Productos</h1><a class="boton principal" href="#producto/nuevo">Agregar</a></div>
@@ -108,6 +140,8 @@
 <script src="js/api.js"></script>
 <script src="js/fotos.js"></script>
 <script src="js/productos.js"></script>
+<script src="js/pedidos.js"></script>
+<script src="js/ajustes.js"></script>
 <script src="js/panel.js"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ body {
 .hoja h2 { margin: 32px 0 12px; font-size: 1.15rem; }
 .marca { display: inline-block; margin-bottom: 24px; color: var(--marca); font-weight: 700; text-decoration: none; }
 .suave { color: var(--suave); }
-a { color: var(--marca); }
+a { color: var(--acento, var(--marca)); }
 label { display: block; margin-top: 16px; font-weight: 600; }
 label small { font-weight: 400; color: var(--suave); }
 /* 16px en los campos: con menos, el iPhone hace zoom al tocarlos. */
@@ -30,14 +30,14 @@ input, select, textarea {
   display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 10px 12px;
   border: 1px solid #9aa5b1; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-weight: 400;
 }
-:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--acento, var(--marca)); outline-offset: 2px; }
 button, .boton {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 18px;
   border: 1px solid #9aa5b1; border-radius: 8px; background: #fff; color: var(--tinta);
   font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
 }
 button:disabled { opacity: .55; cursor: default; }
-.principal { background: var(--marca); border-color: var(--marca); color: #fff; }
+.principal { background: var(--marca); border-color: var(--marca); color: var(--sobre, #fff); }
 .peligro { border-color: var(--error); color: var(--error); }
 .completo { width: 100%; margin-top: 24px; }
 .error { min-height: 1.5em; margin: 12px 0 0; color: var(--error); font-weight: 600; }

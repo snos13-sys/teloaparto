@@ -2,7 +2,7 @@
   const { crearSesion, $, el, mostrar, conBoton, fecha, ligaWa } = window.TLA;
   const sesion = crearSesion('tla_admin');
   const NOMBRES = { pendiente: 'Pendiente', prueba: 'En prueba', activa: 'Activa', suspendida: 'Suspendida', rechazada: 'Rechazada' };
-  let factor = null, planes = [];
+  let factor = null, planes = [], datos = new Map();
 
   async function abrir() {
     if (!sesion.hay()) { mostrar('entrar'); return; }
@@ -45,9 +45,12 @@
   }
 
   async function listar() {
-    const tiendas = await sesion.rpc('admin_tiendas');
+    const [tiendas, nums] = await Promise.all([sesion.rpc('admin_tiendas'), sesion.rpc('admin_datos')
+      .catch(e => { if (e.codigo === 'PGRST202') return []; throw e; })]);     // sin el SQL 07 todavía no hay datos
+    datos = new Map(nums.map(d => [d.id, d]));
+    const urge = t => (t.estado !== 'suspendida' && t.vence && faltan(t.vence) <= 5 ? 0 : 1);
     const pend = tiendas.filter(t => t.estado === 'pendiente');
-    const resto = tiendas.filter(t => t.estado !== 'pendiente');
+    const resto = tiendas.filter(t => t.estado !== 'pendiente').sort((a, b) => urge(a) - urge(b));
     $('nPend').textContent = pend.length;
     $('nTiendas').textContent = resto.length;
     $('solicitudes').replaceChildren(...(pend.length ? pend.map(tarjeta) : [el('p', { clase: 'suave' }, 'No hay solicitudes pendientes.')]));
@@ -55,29 +58,39 @@
     mostrar('portal');
   }
 
+  const faltan = f => Math.round((new Date(f + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
+  const plazo = f => { const n = faltan(f); return n < 0 ? 'Venció' : n === 0 ? 'Vence hoy' : n <= 5 ? 'Faltan ' + n + (n === 1 ? ' día' : ' días') : ''; };
+
   const dato = (nombre, valor) => el('div', { clase: 'dato' }, el('dt', {}, nombre), el('dd', {}, valor));
 
   function tarjeta(t) {
     const plan = planes.find(p => p.id === t.plan_id);
     const aprobada = !['pendiente', 'rechazada'].includes(t.estado);
-    const datos = el('dl', {},
+    const d = datos.get(t.id), avisoPlazo = aprobada && t.vence && t.estado !== 'suspendida' ? plazo(t.vence) : '';
+    const ficha = el('dl', {},
       dato('Giro', t.giro), dato('Contacto', t.contacto), dato('Correo', t.correo),
       dato('WhatsApp', el('a', { href: ligaWa(t.whatsapp, 'Hola ' + t.contacto + ', te escribo de teloaparto por tu tienda "' + t.nombre + '".'), target: '_blank', rel: 'noopener' }, t.whatsapp)),
       dato('Solicitud', new Date(t.creado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })),
       dato('Dirección', '/' + t.slug),
       aprobada && plan ? dato('Plan', plan.nombre) : null,
-      aprobada && t.vence ? dato('Vence', fecha(t.vence)) : null,
+      aprobada && t.vence ? dato('Vence', el('span', {}, fecha(t.vence) + ' ', avisoPlazo ? el('span', { clase: 'etiqueta', 'data-estado': faltan(t.vence) < 0 ? 'suspendida' : 'pendiente' }, avisoPlazo) : null)) : null,
+      aprobada && d ? dato('Productos', d.productos + (plan ? ' de ' + plan.max_productos : '')) : null,
+      aprobada && d ? dato('Pedidos', d.pedidos_30 + ' en 30 días' + (d.ultimo_pedido ? '. Último: ' + new Date(d.ultimo_pedido).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '')) : null,
+      t.notas ? dato('Notas', t.notas) : null,
       t.motivo ? dato('Motivo', t.motivo) : null);
     const caja = el('article', { clase: 'tarjeta' },
-      el('header', {}, el('h3', {}, t.nombre), el('span', { clase: 'etiqueta', 'data-estado': t.estado }, NOMBRES[t.estado])), datos);
-    if (!aprobada) caja.append(acciones(t));
+      el('header', {}, el('h3', {}, t.nombre), el('span', { clase: 'etiqueta', 'data-estado': t.estado }, NOMBRES[t.estado])), ficha);
+    caja.append(acciones(t, aprobada));
     return caja;
   }
 
-  function acciones(t) {
+  function acciones(t, aprobada) {
     const caja = el('div', {});
     const cerrar = () => caja.replaceChildren(botones);
-    const botones = el('div', { clase: 'botones' },
+    const botones = aprobada ? el('div', { clase: 'botones' },
+      el('button', { type: 'button', onclick: editar }, 'Editar'),
+      t.estado === 'suspendida' ? el('button', { type: 'button', clase: 'principal', onclick: () => cambiar('activa') }, 'Reactivar')
+        : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender')) : el('div', { clase: 'botones' },
       el('button', { type: 'button', clase: 'principal', onclick: aprobar }, 'Aprobar'),
       t.estado === 'pendiente' ? el('button', { type: 'button', clase: 'peligro', onclick: rechazar }, 'Rechazar') : null);
 
@@ -87,6 +100,32 @@
       caja.replaceChildren(el('form', {
         onsubmit: ev => { ev.preventDefault(); conBoton(ok, aviso, async () => { await enviar(); await listar(); }); }
       }, ...campos, aviso, el('div', { clase: 'botones' }, ok, el('button', { type: 'button', onclick: cerrar }, 'Volver'))));
+    }
+
+    const guardar = c => sesion.rpc('admin_guardar', { p_id: t.id, p_estado: t.estado, p_plan: t.plan_id, p_vence: t.vence, p_notas: t.notas || '', ...c });
+
+    function cambiar(estado) {
+      const no = estado === 'suspendida';
+      formulario([el('p', {}, no ? 'Deja de recibir pedidos nuevos. El dueño sigue entrando y puede terminar los que ya tiene.' : 'Vuelve a recibir pedidos y queda como activa.')],
+        no ? 'Suspender tienda' : 'Reactivar tienda', no ? 'peligro' : 'principal', () => guardar({ p_estado: estado }));
+    }
+
+    function editar() {
+      const estado = el('select', {}, ...['prueba', 'activa', 'suspendida'].map(x => el('option', { value: x }, NOMBRES[x])));
+      const plan = el('select', {}, ...planes.map(p => el('option', { value: p.id }, p.nombre + ' (hasta ' + p.max_productos + ' productos)')));
+      const vence = el('input', { type: 'date', value: t.vence || '' });
+      const notas = el('textarea', { rows: 3, maxLength: 1000, value: t.notas || '' });
+      estado.value = t.estado; plan.value = t.plan_id;
+      const mes = el('button', { type: 'button', onclick: () => {
+        const base = vence.value && faltan(vence.value) > 0 ? new Date(vence.value + 'T12:00') : new Date();
+        const dia = base.getDate();
+        base.setMonth(base.getMonth() + 1);
+        if (base.getDate() !== dia) base.setDate(0);          // 31 de enero + 1 mes = fin de febrero
+        vence.value = base.toLocaleDateString('sv-SE');
+      } }, 'Sumar un mes');
+      formulario([el('label', {}, 'Estado', estado), el('label', {}, 'Plan', plan), el('label', {}, 'Vence', vence), el('div', { clase: 'botones' }, mes), el('label', {}, 'Notas (solo las ves tú)', notas)],
+        'Guardar', 'principal', () => guardar({ p_estado: estado.value, p_plan: Number(plan.value), p_vence: vence.value || null, p_notas: notas.value }));
+      estado.focus();
     }
 
     function aprobar() {

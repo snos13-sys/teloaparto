@@ -1,6 +1,6 @@
 // Página pública de una tienda: catálogo, producto, carrito y apartado. No pide cuenta.
 (function () {
-  const { $, el, mostrar, conBoton, ErrorApi, publico, ligaWa, SUPABASE_URL } = window.TLA;
+  const { $, el, mostrar, conBoton, ErrorApi, publico, ligaWa, tema, SUPABASE_URL } = window.TLA;
   const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
   const urlFoto = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
@@ -21,7 +21,7 @@
     if (!t) { mostrar('noexiste'); return false; }
     document.title = t.nombre;
     $('marca').textContent = t.nombre;
-    color(t.color);
+    tema(t.color);
     $('barraTienda').hidden = false;
     if (t.logo) { $('logo').src = urlFoto(t.logo); $('logo').hidden = false; }
     $('irCarrito').hidden = t.estado !== 'abierta';
@@ -34,17 +34,6 @@
     carrito = leer(K.carrito, []).filter(x => x && Number.isInteger(x.id) && x.n > 0);
     avisos = ajustar();
     return true;
-  }
-
-  // Letra blanca u oscura según qué tan claro sea el color de la tienda.
-  function color(hex) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    const luz = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const s = document.documentElement.style;
-    s.setProperty('--marca', hex);
-    s.setProperty('--sobre', luz > 0.3 ? '#1f1720' : '#fff');
-    s.setProperty('--acento', luz > 0.18 ? 'var(--tinta)' : hex);     // color de letra sobre blanco
-    document.querySelector('meta[name=theme-color]').content = hex;
   }
 
   const buscarVar = id => { for (const p of t.productos) for (const v of p.variantes) if (v.id === id) return { p, v }; return null; };
