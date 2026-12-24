@@ -1,0 +1,366 @@
+// Productos del panel: lista, categorías y editor con tallas, colores, existencias y fotos.
+(function () {
+  const { $, el, conBoton, comprimir, ErrorApi, SUPABASE_URL } = window.TLA;
+  const urlFoto = ruta => SUPABASE_URL + '/storage/v1/object/public/fotos/' + ruta;
+  const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
+  const llave = (talla, color) => JSON.stringify([talla, color]);
+  const igual = (a, b) => a.toLocaleLowerCase('es') === b.toLocaleLowerCase('es');
+  const HEX = { negro: '#1c1c1c', negra: '#1c1c1c', blanco: '#ffffff', blanca: '#ffffff', rojo: '#c62828', roja: '#c62828', azul: '#1e5bb8',
+    verde: '#2e7d32', amarillo: '#f4c430', amarilla: '#f4c430', rosa: '#f48fb1', gris: '#9e9e9e', beige: '#e3d3b8', morado: '#7b3fa0',
+    morada: '#7b3fa0', naranja: '#ef7d1a', vino: '#6d1b2f', marino: '#1b2a4e', dorado: '#c9a227', plateado: '#c0c4c8' };
+  const hexDe = n => { for (const p of n.toLowerCase().split(/\s+/).reverse()) if (p === 'café') return '#6f4e37'; else if (HEX[p]) return HEX[p]; return '#bdbdbd'; };
+
+  let sesion, tienda, lista = [], cats = [], ed = null, sucio = false, buscando = '';
+
+  // ------------------------------------------------------------ lista
+  async function cargar() {
+    [cats, lista] = await Promise.all([
+      sesion.api('/rest/v1/categorias?select=id,nombre,orden&order=orden,nombre'),
+      sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' +
+        'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc')
+    ]);
+    for (const p of lista) { p.variantes.sort((a, b) => a.orden - b.orden); p.fotos.sort((a, b) => a.orden - b.orden || a.id - b.id); }
+  }
+
+  function pintarLista() {
+    $('cuenta').textContent = lista.length + ' de ' + tienda.max_productos + ' productos';
+    $('filtros').hidden = !lista.length;
+    const cat = $('filtroCat').value;
+    $('filtroCat').replaceChildren(el('option', { value: '' }, 'Todas las categorías'), ...cats.map(c => el('option', { value: c.id }, c.nombre)));
+    $('filtroCat').value = cats.some(c => String(c.id) === cat) ? cat : '';
+    const limpio = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const ver = lista.filter(p => (!$('filtroCat').value || String(p.categoria_id) === $('filtroCat').value) && limpio(p.nombre).includes(limpio(buscando.trim())));
+    $('lista').replaceChildren(...ver.map(fila));
+    $('vacio').hidden = ver.length > 0;
+    $('vacio').textContent = lista.length ? 'Ningún producto coincide con la búsqueda.' : 'Todavía no tienes productos. Agrega el primero con su precio, tallas y fotos.';
+  }
+
+  function fila(p) {
+    const cat = cats.find(c => c.id === p.categoria_id);
+    const libres = p.variantes.reduce((s, v) => s + v.existencia - v.apartado, 0);
+    const apart = p.variantes.reduce((s, v) => s + v.apartado, 0);
+    const aviso = el('span', { clase: 'error-chico', role: 'alert' });
+    const ojo = el('button', { type: 'button', clase: 'chico', onclick: () => conBoton(ojo, aviso, async () => {
+      await sesion.api('/rest/v1/productos?id=eq.' + p.id, { metodo: 'PATCH', datos: { visible: !p.visible } });
+      p.visible = !p.visible;
+      pintarLista();
+    }) }, p.visible ? 'Ocultar' : 'Mostrar');
+    return el('li', { clase: 'producto' + (p.visible ? '' : ' oculto') },
+      el('a', { href: '#producto/' + p.id },
+        p.fotos[0] ? el('img', { src: urlFoto(p.fotos[0].ruta_mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'sinfoto' }, 'Sin foto'),
+        el('span', { clase: 'producto-datos' },
+          el('b', {}, p.nombre),
+          el('span', {}, pesos(p.precio) + (cat ? ' · ' + cat.nombre : '')),
+          el('span', { clase: libres ? 'suave' : 'agotado' }, (libres ? libres + (libres === 1 ? ' disponible' : ' disponibles') : 'Agotado') + (apart ? ' · ' + apart + ' en apartado' : '')),
+          p.visible ? null : el('span', { clase: 'etiqueta' }, 'Oculto'))),
+      el('span', { clase: 'producto-accion' }, ojo, aviso));
+  }
+
+  // ------------------------------------------------------------ categorías
+  function pintarCats() {
+    $('listaCats').replaceChildren(...cats.map(c => {
+      const campo = el('input', { value: c.nombre, maxLength: 40, required: true, 'aria-label': 'Nombre de la categoría' });
+      const aviso = el('p', { clase: 'error-chico', role: 'alert' });
+      const guardar = el('button', { clase: 'chico' }, 'Guardar');
+      const quitar = el('button', { type: 'button', clase: 'chico peligro', onclick: () => {
+        const n = lista.filter(p => p.categoria_id === c.id).length;
+        if (!confirm('¿Borrar "' + c.nombre + '"?' + (n ? (n === 1 ? ' Su producto queda' : ' Sus ' + n + ' productos quedan') + ' sin categoría.' : ''))) return;
+        conBoton(quitar, aviso, async () => { await sesion.api('/rest/v1/categorias?id=eq.' + c.id, { metodo: 'DELETE' }); await cargar(); pintarCats(); });
+      } }, 'Borrar');
+      return el('li', {}, el('form', { clase: 'renglon', onsubmit: ev => {
+        ev.preventDefault();
+        conBoton(guardar, aviso, async () => {
+          await guardarCat(campo.value, c.id);
+          aviso.textContent = '';
+          guardar.textContent = 'Guardada';
+          setTimeout(() => { guardar.textContent = 'Guardar'; }, 1500);
+        });
+      } }, campo, guardar, quitar), aviso);
+    }));
+    $('sinCats').hidden = cats.length > 0;
+  }
+
+  async function guardarCat(nombre, id) {
+    nombre = nombre.trim();
+    if (!nombre) throw new ErrorApi('Escribe el nombre de la categoría.');
+    if (cats.some(c => c.id !== id && igual(c.nombre, nombre))) throw new ErrorApi('Ya tienes una categoría con ese nombre.');
+    if (id) {
+      await sesion.api('/rest/v1/categorias?id=eq.' + id, { metodo: 'PATCH', datos: { nombre } });
+      cats.find(c => c.id === id).nombre = nombre;
+      return id;
+    }
+    const orden = Math.max(0, ...cats.map(c => c.orden)) + 1;
+    const [c] = await sesion.api('/rest/v1/categorias?select=id,nombre,orden', { metodo: 'POST', prefer: 'return=representation', datos: { tienda_id: tienda.id, nombre, orden } });
+    cats.push(c);
+    return c.id;
+  }
+
+  // ------------------------------------------------------------ editor
+  function abrirEditor(id) {
+    const p = id ? lista.find(x => x.id === id) : null;
+    if (id && !p) { location.replace('#productos'); return false; }
+    soltarFotos();
+    const vs = p ? p.variantes : [];
+    const colores = [];
+    for (const v of vs) if (v.color && !colores.some(c => c.nombre === v.color)) colores.push({ nombre: v.color, hex: v.color_hex || hexDe(v.color) });
+    ed = {
+      id: p ? p.id : null, actualizado: p ? p.actualizado : null,
+      tallas: [...new Set(vs.map(v => v.talla).filter(Boolean))], colores,
+      celdas: new Map(vs.map(v => [llave(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia, apartado: v.apartado, precio: v.precio === null ? '' : String(v.precio) }])),
+      fotos: p ? p.fotos.map(f => ({ ...f, colorIni: f.color, ordenIni: f.orden })) : [], borradas: []
+    };
+    $('tituloEditor').textContent = p ? 'Editar producto' : 'Nuevo producto';
+    $('p-nombre').value = p ? p.nombre : '';
+    $('p-desc').value = p ? p.descripcion : '';
+    $('p-precio').value = p ? p.precio : '';
+    $('p-visible').checked = p ? p.visible : true;
+    $('p-otroPrecio').checked = vs.some(v => v.precio !== null);
+    $('p-borrar').hidden = !p;
+    $('nuevaCat').hidden = true;
+    $('errorEditor').textContent = $('errorFotos').textContent = '';
+    pintarSelectCat(p ? p.categoria_id : null);
+    pintarVariantes();
+    pintarFotos();
+    sucio = false;
+    return true;
+  }
+
+  function pintarSelectCat(valor) {
+    $('p-cat').replaceChildren(el('option', { value: '' }, 'Sin categoría'), ...cats.map(c => el('option', { value: c.id }, c.nombre)));
+    $('p-cat').value = valor || '';
+  }
+
+  const celda = (t, c) => {
+    const k = llave(t, c);
+    if (!ed.celdas.has(k)) ed.celdas.set(k, { existencia: '', antes: null, apartado: 0, precio: '' });
+    return ed.celdas.get(k);
+  };
+  const combinaciones = () => {
+    const r = [];
+    for (const c of ed.colores.length ? ed.colores : [{ nombre: '', hex: null }])
+      for (const t of ed.tallas.length ? ed.tallas : ['']) r.push({ talla: t, color: c.nombre, hex: c.hex });
+    return r;
+  };
+
+  // No deja quitar una talla o color con piezas apartadas (la base también lo impide).
+  function puedeQuitar(filtro, nombre) {
+    const suyas = [...ed.celdas].filter(([k]) => filtro(JSON.parse(k))).map(([, v]) => v);
+    if (suyas.some(v => v.apartado > 0)) { alert('"' + nombre + '" tiene piezas apartadas. Espera a que se cierren esos pedidos.'); return false; }
+    const piezas = suyas.reduce((s, v) => s + (Number(v.existencia) || 0), 0);
+    return !piezas || confirm('¿Quitar "' + nombre + '"? Tiene ' + piezas + (piezas === 1 ? ' pieza.' : ' piezas.'));
+  }
+  const olvidar = filtro => { for (const k of [...ed.celdas.keys()]) if (filtro(JSON.parse(k))) ed.celdas.delete(k); };
+
+  function pintarVariantes() {
+    const quitar = (texto, f) => el('button', { type: 'button', clase: 'quitar', 'aria-label': 'Quitar ' + texto, onclick: f }, '×');
+    $('tallas').replaceChildren(...ed.tallas.map(t => el('li', { clase: 'ficha' }, t, quitar(t, () => {
+      const f = ([a]) => a === t;
+      if (!puedeQuitar(f, t)) return;
+      olvidar(f); ed.tallas = ed.tallas.filter(x => x !== t); cambio(); pintarVariantes();
+    }))));
+    $('colores').replaceChildren(...ed.colores.map(c => el('li', { clase: 'ficha' },
+      el('input', { type: 'color', value: c.hex, 'aria-label': 'Tono de ' + c.nombre, oninput: ev => { c.hex = ev.target.value; cambio(); } }),
+      c.nombre, quitar(c.nombre, () => {
+        const f = ([, b]) => b === c.nombre;
+        if (!puedeQuitar(f, c.nombre)) return;
+        olvidar(f); ed.colores = ed.colores.filter(x => x !== c);
+        for (const x of ed.fotos) if (x.color === c.nombre) x.color = '';
+        cambio(); pintarVariantes(); pintarFotos();
+      }))));
+
+    const conPrecio = $('p-otroPrecio').checked;
+    $('existencias').replaceChildren(...combinaciones().map(v => {
+      const d = celda(v.talla, v.color);
+      const nombre = [v.color, v.talla].filter(Boolean).join(' · ') || 'Piezas';
+      return el('li', {},
+        el('span', {}, nombre, d.apartado ? el('small', {}, d.apartado + ' en apartado') : null),
+        conPrecio ? el('input', { clase: 'num', inputMode: 'decimal', value: d.precio, placeholder: 'Precio', 'aria-label': 'Precio de ' + nombre, oninput: ev => { d.precio = ev.target.value; cambio(); } }) : null,
+        el('input', { clase: 'num', inputMode: 'numeric', value: d.existencia, placeholder: '0', 'aria-label': 'Existencia de ' + nombre, onfocus: ev => ev.target.select(), oninput: ev => { d.existencia = ev.target.value; cambio(); } }));
+    }));
+    $('filaOtroPrecio').hidden = !ed.tallas.length && !ed.colores.length;
+  }
+
+  // Acepta varios de un jalón: "CH, M, G".
+  function agregar(campo, lista, max, crear) {
+    const nuevos = campo.value.split(',').map(x => x.trim().replace(/\s+/g, ' ').slice(0, max)).filter(Boolean);
+    const antes = lista.length;
+    for (const n of nuevos) if (!lista.some(x => igual(x.nombre || x, n))) lista.push(crear(n));
+    campo.value = '';
+    if (combinaciones().length > 200) { lista.length = antes; $('errorEditor').textContent = 'Un producto puede tener hasta 200 combinaciones de talla y color.'; return; }
+    if (lista.length === antes) return;
+    // Al poner la primera talla o color, lo que era "sin talla ni color" deja de existir.
+    if (antes === 0) reacomodar();
+    cambio(); pintarVariantes(); pintarFotos();
+  }
+  function reacomodar() {
+    const vale = new Set(combinaciones().map(v => llave(v.talla, v.color)));
+    for (const k of [...ed.celdas.keys()]) {
+      if (vale.has(k)) continue;
+      const v = ed.celdas.get(k);
+      if (v.apartado > 0) continue;       // la base avisa si no se puede
+      ed.celdas.delete(k);
+    }
+  }
+
+  // ------------------------------------------------------------ fotos
+  const srcFoto = f => f.url || urlFoto(f.ruta_mini);
+  function soltarFotos() { if (ed) for (const f of ed.fotos) if (f.url) URL.revokeObjectURL(f.url); }
+
+  function pintarFotos() {
+    $('fotos').replaceChildren(...ed.fotos.map((f, i) => el('li', {},
+      el('img', { src: srcFoto(f), alt: 'Foto ' + (i + 1) }),
+      i === 0 ? el('span', { clase: 'portada-foto' }, 'Principal') : null,
+      ed.colores.length ? el('select', { 'aria-label': 'Color de la foto ' + (i + 1), onchange: ev => { f.color = ev.target.value; cambio(); } },
+        el('option', { value: '' }, 'General'), ...ed.colores.map(c => el('option', { value: c.nombre, selected: c.nombre === f.color }, c.nombre))) : null,
+      el('span', { clase: 'foto-botones' },
+        i ? el('button', { type: 'button', clase: 'chico', onclick: () => { ed.fotos.splice(i, 1); ed.fotos.unshift(f); cambio(); pintarFotos(); } }, 'Hacer principal') : null,
+        el('button', { type: 'button', clase: 'chico peligro', onclick: () => {
+          ed.fotos.splice(i, 1);
+          if (f.id) ed.borradas.push(f); else URL.revokeObjectURL(f.url);
+          cambio(); pintarFotos();
+        } }, 'Quitar')))));
+    $('cuentaFotos').textContent = ed.fotos.length + ' de ' + tienda.max_fotos;
+    $('subir').hidden = ed.fotos.length >= tienda.max_fotos;
+  }
+
+  async function elegirFotos(archivos) {
+    const mio = ed, aviso = $('errorFotos');
+    aviso.textContent = '';
+    const caben = tienda.max_fotos - ed.fotos.length;
+    const problemas = archivos.length > caben ? ['Solo caben ' + caben + ' fotos más.'] : [];
+    $('archivo').disabled = true;
+    $('subirTexto').textContent = 'Preparando…';
+    for (const a of archivos.slice(0, caben)) {
+      try {
+        const r = await comprimir(a);
+        if (ed !== mio) return;           // se fue a otro producto mientras tanto
+        ed.fotos.push({ color: '', grande: r.grande, mini: r.mini, url: URL.createObjectURL(r.mini) });
+        cambio(); pintarFotos();
+      } catch (e) { problemas.push(e.message); }
+    }
+    aviso.textContent = problemas.join(' ');
+  }
+
+  async function guardarFotos() {
+    if (ed.borradas.length) {
+      const rutas = ed.borradas.flatMap(f => [f.ruta, f.ruta_mini]);
+      await sesion.api('/rest/v1/fotos?id=in.(' + ed.borradas.map(f => f.id).join() + ')', { metodo: 'DELETE' });
+      ed.borradas = [];
+      await borrarArchivos(rutas);
+    }
+    for (const [i, f] of ed.fotos.entries()) {
+      if (f.id) {
+        if (f.color !== f.colorIni || i !== f.ordenIni) {
+          await sesion.api('/rest/v1/fotos?id=eq.' + f.id, { metodo: 'PATCH', datos: { color: f.color, orden: i } });
+          f.colorIni = f.color; f.ordenIni = i;
+        }
+        continue;
+      }
+      const nom = tienda.id + '/' + ed.id + '/' + crypto.randomUUID();
+      const ext = b => (b.type === 'image/webp' ? '.webp' : '.jpg');
+      const ruta = nom + ext(f.grande), mini = nom + '-mini' + ext(f.mini);
+      const subidas = [];
+      try {
+        for (const [r, b] of [[ruta, f.grande], [mini, f.mini]]) {
+          await sesion.api('/storage/v1/object/fotos/' + r, { metodo: 'POST', archivo: b });
+          subidas.push(r);
+        }
+        const [n] = await sesion.api('/rest/v1/fotos?select=id', { metodo: 'POST', prefer: 'return=representation',
+          datos: { tienda_id: tienda.id, producto_id: ed.id, color: f.color, ruta, ruta_mini: mini, orden: i } });
+        Object.assign(f, { id: n.id, ruta, ruta_mini: mini, colorIni: f.color, ordenIni: i });
+      } catch (e) { await borrarArchivos(subidas); throw e; }
+    }
+  }
+  // Si falla, solo queda un archivo suelto; no vale la pena detener al dueño por eso.
+  async function borrarArchivos(rutas) {
+    if (!rutas.length) return;
+    try { await sesion.api('/storage/v1/object/fotos', { metodo: 'DELETE', datos: { prefixes: rutas } }); } catch (e) { console.warn('Fotos sin borrar', e.message); }
+  }
+
+  // ------------------------------------------------------------ guardar
+  const numero = t => { t = String(t).replace(/[$,\s]/g, ''); return /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : NaN; };
+
+  async function guardar() {
+    const fallo = (m, id) => { if (id) $(id).focus(); throw new ErrorApi(m); };
+    const nombre = $('p-nombre').value.trim(), precio = numero($('p-precio').value);
+    if (!nombre) fallo('Escribe el nombre del producto.', 'p-nombre');
+    if (!(precio > 0)) fallo('Escribe un precio mayor a cero.', 'p-precio');
+    if (!$('nuevaCat').hidden && $('p-catNueva').value.trim()) await crearCat();
+    const conPrecio = $('p-otroPrecio').checked && !$('filaOtroPrecio').hidden;
+    const variantes = combinaciones().map(v => {
+      const d = celda(v.talla, v.color), n = [v.color, v.talla].filter(Boolean).join(' · ') || nombre;
+      const ex = String(d.existencia).trim() || '0';
+      if (!/^\d{1,5}$/.test(ex)) fallo('Revisa la existencia de "' + n + '".');
+      const pr = conPrecio && String(d.precio).trim() ? numero(d.precio) : null;
+      if (pr !== null && !(pr > 0)) fallo('Revisa el precio de "' + n + '".');
+      return { talla: v.talla, color: v.color, color_hex: v.hex, precio: pr, existencia: Number(ex), antes: d.antes };
+    });
+    const r = await sesion.rpc('guardar_producto', { p: {
+      id: ed.id, actualizado: ed.actualizado, nombre, descripcion: $('p-desc').value.trim(), precio,
+      categoria_id: Number($('p-cat').value) || null, visible: $('p-visible').checked, variantes } });
+    // Ya quedó guardado: si falla una foto, al reintentar solo sigue con lo que falta.
+    ed.id = r.id; ed.actualizado = r.actualizado;
+    for (const v of variantes) Object.assign(celda(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia });
+    try { await guardarFotos(); }
+    catch (e) { throw new ErrorApi('El producto se guardó, pero faltan fotos: ' + e.message + ' Dale Guardar otra vez.'); }
+    sucio = false;
+    location.hash = '#productos';
+  }
+
+  async function crearCat() {
+    const id = await guardarCat($('p-catNueva').value);
+    $('p-catNueva').value = '';
+    $('nuevaCat').hidden = true;
+    pintarSelectCat(id);
+    cambio();
+  }
+
+  const cambio = () => { sucio = true; $('errorEditor').textContent = ''; };
+
+  // ------------------------------------------------------------ eventos
+  function eventos() {
+    $('buscar').addEventListener('input', ev => { buscando = ev.target.value; pintarLista(); });
+    $('filtroCat').addEventListener('change', pintarLista);
+    $('fCat').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('btnCat'), $('errorCat'), async () => { await guardarCat($('c-nombre').value); $('c-nombre').value = ''; pintarCats(); }); });
+
+    $('fProducto').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardar'), $('errorEditor'), async () => {
+      $('guardar').textContent = 'Guardando…';
+      try { await guardar(); } finally { $('guardar').textContent = 'Guardar producto'; }
+    }); });
+    for (const id of ['p-nombre', 'p-desc', 'p-precio', 'p-cat', 'p-visible']) $(id).addEventListener('input', cambio);
+    $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); });
+    const conEnter = (id, f) => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });
+    const masTalla = () => agregar($('p-talla'), ed.tallas, 20, n => n);
+    const masColor = () => agregar($('p-color'), ed.colores, 30, n => ({ nombre: n, hex: hexDe(n) }));
+    $('masTalla').addEventListener('click', masTalla); conEnter('p-talla', masTalla);
+    $('masColor').addEventListener('click', masColor); conEnter('p-color', masColor);
+    $('verNuevaCat').addEventListener('click', () => { $('nuevaCat').hidden = false; $('p-catNueva').focus(); });
+    const cat = () => conBoton($('masCat'), $('errorEditor'), crearCat);
+    $('masCat').addEventListener('click', cat); conEnter('p-catNueva', cat);
+    $('archivo').addEventListener('change', async ev => {
+      const archivos = [...ev.target.files];
+      ev.target.value = '';
+      try { await elegirFotos(archivos); }
+      finally { $('archivo').disabled = false; $('subirTexto').textContent = 'Agregar fotos'; }
+    });
+    $('p-borrar').addEventListener('click', () => {
+      if (!confirm('¿Borrar este producto y sus fotos? No se puede deshacer.')) return;
+      conBoton($('p-borrar'), $('errorEditor'), async () => {
+        await borrarArchivos(await sesion.rpc('borrar_producto', { p_id: ed.id }));
+        sucio = false;
+        location.hash = '#productos';
+      });
+    });
+    window.addEventListener('beforeunload', ev => { if (sucio) ev.preventDefault(); });
+  }
+
+  let listo = false;
+  window.TLA.productos = {
+    iniciar(s, t) { sesion = s; tienda = t; if (!listo) { eventos(); listo = true; } },
+    // Antes de salir del editor con cambios sin guardar.
+    puedeSalir() { if (sucio && !confirm('Tienes cambios sin guardar. ¿Salir sin guardar?')) return false; sucio = false; return true; },
+    async verLista() { await cargar(); pintarLista(); },
+    async verCategorias() { await cargar(); pintarCats(); },
+    async verEditor(id) { await cargar(); return abrirEditor(id); }
+  };
+})();

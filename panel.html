@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dktoubkeseixmoipuogj.supabase.co; img-src 'self' data: https://dktoubkeseixmoipuogj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dktoubkeseixmoipuogj.supabase.co; img-src 'self' data: blob: https://dktoubkeseixmoipuogj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex">
 <title>Mi tienda · teloaparto</title>
 <meta name="theme-color" content="#c2185b">
@@ -12,16 +12,21 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/panel.css">
 </head>
 <body>
-<main class="hoja">
-<span class="marca">teloaparto</span>
+<main class="hoja panel">
+<header id="cabeza" hidden>
+  <div class="barra"><strong class="tienda" id="nombre"></strong><button type="button" class="chico" id="salir">Salir</button></div>
+  <nav id="menu" aria-label="Secciones"><a href="#productos">Productos</a><a href="#tienda">Mi tienda</a></nav>
+</header>
 <section id="cargando" data-vista><p class="suave">Cargando…</p></section>
 <section id="fallo" data-vista hidden>
   <p class="error" id="errorCarga" role="alert"></p>
   <button type="button" id="reintentar">Reintentar</button>
 </section>
 <section id="entrar" data-vista hidden>
+  <span class="marca">teloaparto</span>
   <h1>Entra a tu tienda</h1>
   <form id="f">
     <label>Correo <input id="email" type="email" autocomplete="username" required></label>
@@ -32,7 +37,7 @@
   <p>¿Todavía no tienes tienda? <a href="crear.html">Créala aquí</a></p>
 </section>
 <section id="dentro" data-vista hidden>
-  <div class="barra"><h1 id="nombre"></h1><button type="button" id="salir">Salir</button></div>
+  <h1>Mi tienda</h1>
   <div class="recuadro"><span class="etiqueta" id="estado"></span><p id="texto"></p></div>
   <dl>
     <div class="dato"><dt>Dirección</dt><dd id="direccion"></dd></div>
@@ -43,9 +48,66 @@
   </dl>
   <button class="completo" type="button" id="actualizar">Actualizar</button>
 </section>
+<section id="productos" data-vista hidden>
+  <div class="barra"><h1>Productos</h1><a class="boton principal" href="#producto/nuevo">Agregar</a></div>
+  <p class="suave linea"><span id="cuenta"></span> · <a href="#categorias">Categorías</a></p>
+  <div class="filtros" id="filtros">
+    <input id="buscar" type="search" placeholder="Buscar producto" aria-label="Buscar producto">
+    <select id="filtroCat" aria-label="Filtrar por categoría"></select>
+  </div>
+  <ul class="productos" id="lista"></ul>
+  <p class="recuadro" id="vacio" hidden></p>
+</section>
+<section id="categorias" data-vista hidden>
+  <a class="volver" href="#productos">‹ Productos</a>
+  <h1>Categorías</h1>
+  <p class="suave linea" id="sinCats">Agrega las que uses: blusas, pantalones, vestidos…</p>
+  <ul class="cats" id="listaCats"></ul>
+  <form id="fCat">
+    <label for="c-nombre">Nueva categoría</label>
+    <div class="renglon"><input id="c-nombre" maxlength="40" required><button class="principal" id="btnCat">Agregar</button></div>
+    <p class="error" id="errorCat" role="alert"></p>
+  </form>
+</section>
+<section id="editor" data-vista hidden>
+  <a class="volver" href="#productos">‹ Productos</a>
+  <h1 id="tituloEditor"></h1>
+  <form id="fProducto" novalidate>
+    <label>Nombre <input id="p-nombre" maxlength="80" autocomplete="off"></label>
+    <label>Precio <input id="p-precio" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+    <label for="p-cat">Categoría</label>
+    <div class="renglon"><select id="p-cat"></select><button type="button" id="verNuevaCat">Nueva</button></div>
+    <div class="renglon" id="nuevaCat" hidden><input id="p-catNueva" maxlength="40" placeholder="Nombre de la categoría" aria-label="Nombre de la categoría nueva"><button type="button" id="masCat">Crear</button></div>
+    <label>Descripción <small>(opcional)</small> <textarea id="p-desc" rows="3" maxlength="1000"></textarea></label>
+
+    <h2>Fotos <small id="cuentaFotos"></small></h2>
+    <ul class="fotos" id="fotos"></ul>
+    <label class="boton subir" id="subir"><span id="subirTexto">Agregar fotos</span><input id="archivo" type="file" accept="image/*" multiple></label>
+    <p class="error-chico" id="errorFotos" role="alert"></p>
+
+    <h2>Tallas y colores</h2>
+    <p class="suave linea">Si no manejas tallas o colores, déjalo vacío. Puedes escribir varias con comas: CH, M, G.</p>
+    <label for="p-talla">Tallas</label>
+    <ul class="fichas" id="tallas"></ul>
+    <div class="renglon"><input id="p-talla" autocomplete="off" placeholder="CH, M, G o 32, 34"><button type="button" id="masTalla">Agregar</button></div>
+    <label for="p-color">Colores</label>
+    <ul class="fichas" id="colores"></ul>
+    <div class="renglon"><input id="p-color" autocomplete="off" placeholder="Rojo, Azul marino"><button type="button" id="masColor">Agregar</button></div>
+
+    <h2>Existencias</h2>
+    <label class="casilla" id="filaOtroPrecio"><input type="checkbox" id="p-otroPrecio"> Alguna talla o color cuesta distinto</label>
+    <ul class="existencias" id="existencias"></ul>
+
+    <label class="casilla"><input type="checkbox" id="p-visible"> Mostrar en mi tienda</label>
+    <button type="button" class="peligro" id="p-borrar">Borrar producto</button>
+    <div class="fija"><p class="error" id="errorEditor" role="alert"></p><button class="principal" id="guardar">Guardar producto</button></div>
+  </form>
+</section>
 </main>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
+<script src="js/fotos.js"></script>
+<script src="js/productos.js"></script>
 <script src="js/panel.js"></script>
 </body>
 </html>

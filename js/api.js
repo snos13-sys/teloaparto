@@ -24,9 +24,11 @@
     try {
       r = await fetch(URL_SB + ruta, {
         method: opciones.metodo || 'GET',
-        headers: Object.assign({ apikey: KEY, 'Content-Type': 'application/json' },
+        headers: Object.assign({ apikey: KEY, 'Content-Type': opciones.archivo ? opciones.archivo.type : 'application/json' },
+          opciones.archivo ? { 'Cache-Control': 'max-age=31536000' } : {},
+          opciones.prefer ? { Prefer: opciones.prefer } : {},
           token ? { Authorization: 'Bearer ' + token } : {}),
-        body: opciones.datos === undefined ? undefined : JSON.stringify(opciones.datos)
+        body: opciones.archivo || (opciones.datos === undefined ? undefined : JSON.stringify(opciones.datos))
       });
     } catch (e) {
       throw new ErrorApi('No hay conexión. Revisa tu internet y vuelve a intentar.', 'sin_red', 0);
@@ -40,6 +42,11 @@
       throw new ErrorApi(TEXTOS[codigo] || propio || 'Algo falló. Vuelve a intentar.', codigo, r.status);
     }
     return j;
+  }
+
+  function vencida(token) {
+    try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now() + 5000; }
+    catch (e) { return false; }
   }
 
   // Cada portal guarda su sesión aparte: la de admin no se mezcla con la de una tienda.
@@ -72,7 +79,9 @@
       try {
         return await pedir(ruta, opciones, s.access_token);
       } catch (e) {
-        if (e.estado !== 401) throw e;
+        // El storage contesta 400 cuando la sesión caducó, no 401.
+        const caduco = e.estado === 401 || (e.estado === 400 && ruta.startsWith('/storage/') && vencida(s.access_token));
+        if (!caduco) throw e;
         renovando = renovando || renovar(s.access_token).finally(() => { renovando = null; });
         await renovando;
         return pedir(ruta, opciones, leer().access_token);
