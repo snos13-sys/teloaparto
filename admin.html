@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dktoubkeseixmoipuogj.supabase.co; img-src 'self' data: https://dktoubkeseixmoipuogj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex">
+<title>Administración · teloaparto</title>
+<link rel="icon" href="img/icono-192.png">
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+<main class="hoja ancha">
+<span class="marca">teloaparto</span>
+<section id="cargando" data-vista><p class="suave">Cargando…</p></section>
+<section id="fallo" data-vista hidden>
+  <p class="error" id="errorCarga" role="alert"></p>
+  <button type="button" id="reintentar">Reintentar</button>
+</section>
+<section id="entrar" data-vista hidden>
+  <h1>Administración</h1>
+  <form id="f">
+    <label>Correo <input id="email" type="email" autocomplete="username" required></label>
+    <label>Contraseña <input id="pass" type="password" autocomplete="current-password" required></label>
+    <p class="error" id="error" role="alert"></p>
+    <button class="principal completo" id="btnEntrar">Entrar</button>
+  </form>
+</section>
+<section id="dosPasos" data-vista hidden>
+  <h1>Verificación en dos pasos</h1>
+  <div id="alta2fa">
+    <p>Escanea este código con tu app de códigos (Google Authenticator, Contraseñas de Apple u otra).</p>
+    <img class="qr" id="qr" alt="Código QR para la app de códigos">
+    <p class="suave">Si no puedes escanear, escribe esta clave en la app: <code id="secreto"></code></p>
+  </div>
+  <form id="fCodigo">
+    <label>Código de 6 dígitos <input id="codigo" inputmode="numeric" autocomplete="one-time-code" required maxlength="7"></label>
+    <p class="error" id="errorCodigo" role="alert"></p>
+    <div class="botones"><button class="principal" id="btnCodigo">Verificar</button><button type="button" data-salir>Salir</button></div>
+  </form>
+</section>
+<section id="portal" data-vista hidden>
+  <div class="barra"><h1>Administración</h1><div class="botones"><button type="button" id="actualizar">Actualizar</button><button type="button" data-salir>Salir</button></div></div>
+  <h2>Solicitudes (<span id="nPend">0</span>)</h2>
+  <div class="lista" id="solicitudes"></div>
+  <h2>Tiendas (<span id="nTiendas">0</span>)</h2>
+  <div class="lista" id="tiendas"></div>
+</section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

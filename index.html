@@ -3,16 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dktoubkeseixmoipuogj.supabase.co; img-src 'self' data: https://dktoubkeseixmoipuogj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex">
 <title>teloaparto</title>
+<meta name="theme-color" content="#c2185b">
 <meta name="description" content="Tu tienda en línea con apartado por WhatsApp.">
+<link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/portada.css">
 </head>
 <body>
-<main class="portada">
-  <h1>teloaparto</h1>
-  <p>Tu tienda en línea, con apartado por WhatsApp.</p>
-  <p class="aviso">Muy pronto</p>
+<header class="hero">
+  <nav class="ancho">
+    <a class="logo" href="./">teloaparto</a>
+    <a class="entrar" href="panel.html">Entrar</a>
+  </nav>
+  <div class="ancho hero-cuerpo">
+    <div>
+      <h1>Tus clientes lo apartan. Tú se lo guardas.</h1>
+      <p>Pon tu tienda en línea y recibe apartados por WhatsApp, con tallas, colores y existencias al día.</p>
+      <a class="boton claro" href="crear.html">Crear mi tienda</a>
+    </div>
+    <figure>
+      <div class="nota">
+        <p class="nota-cab"><span>Apartado</span><strong>#123</strong></p>
+        <ul>
+          <li><span>Blusa de lino<small>Roja, CH</small></span><b>$350</b></li>
+          <li><span>Pantalón recto<small>Negro, 32</small></span><b>$480</b></li>
+        </ul>
+        <p class="nota-total"><span>Total</span><b>$830</b></p>
+        <p class="nota-plazo">Tienes hasta el <b>viernes 26, 6:00 p.m.</b> para confirmar y pagar.</p>
+      </div>
+      <figcaption>Así se ve un apartado</figcaption>
+    </figure>
+  </div>
+</header>
+<main class="ancho">
+  <section>
+    <h2>Del catálogo a tu WhatsApp</h2>
+    <ol class="pasos">
+      <li><h3>Escoge</h3><p>Tu cliente entra a tu liga, ve tus productos y elige talla y color. No necesita crear cuenta.</p></li>
+      <li><h3>Aparta</h3><p>Las piezas quedan reservadas y te llega el pedido por WhatsApp, ya escrito.</p></li>
+      <li><h3>Confirma</h3><p>Te paga como ustedes acuerden y tú confirmas. Si no lo hace a tiempo, la mercancía regresa sola a tu tienda.</p></li>
+    </ol>
+  </section>
+  <section class="incluye">
+    <h2>Hecho para vender por talla y color</h2>
+    <dl>
+      <div><dt>Existencias por pieza</dt><dd>La roja CH y la azul M se cuentan aparte. Lo que se acaba sale como agotado.</dd></div>
+      <div><dt>Tú pones el plazo</dt><dd>Uno o dos días para confirmar. Tu cliente ve la fecha y la hora exactas.</dd></div>
+      <div><dt>Tu propia página</dt><dd>Con tu nombre, tu logo y tu color. Compartes una sola liga.</dd></div>
+      <div><dt>Desde el celular</dt><dd>Subes fotos y atiendes pedidos desde tu teléfono, tableta o compu.</dd></div>
+    </dl>
+  </section>
+  <section class="cierre">
+    <h2>Abre tu tienda</h2>
+    <p>Llena tu solicitud, la revisamos y te avisamos por WhatsApp.</p>
+    <a class="boton principal" href="crear.html">Crear mi tienda</a>
+  </section>
 </main>
 </body>
 </html>

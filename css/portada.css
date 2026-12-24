@@ -1,0 +1,53 @@
+/* Portada: el color de marca llena el arranque y la nota de apartado es la protagonista. */
+.ancho { max-width: 1080px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+.hero { background: var(--marca); color: #fff; padding-bottom: 56px; overflow: hidden; }
+.hero nav { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; }
+.hero nav a { color: #fff; font-weight: 700; text-decoration: none; min-height: 48px; display: inline-flex; align-items: center; }
+.logo { font-size: 1.25rem; letter-spacing: -.02em; }
+.hero-cuerpo { display: grid; gap: 40px; padding-top: 32px; }
+.hero h1 { margin: 0; max-width: 11em; font-size: clamp(2.4rem, 9.5vw, 4.25rem); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+.hero-cuerpo > div > p { max-width: 30em; margin: 20px 0 28px; font-size: 1.125rem; }
+.claro { background: #fff; border-color: #fff; color: var(--marca); padding: 14px 24px; }
+.hero :focus-visible { outline-color: #fff; }
+figure { margin: 0; justify-self: center; width: min(100%, 340px); }
+figcaption { margin-top: 20px; text-align: center; font-size: .9rem; }
+
+/* Orilla de abajo cortada en zigzag, como nota de mostrador. */
+.nota {
+  padding: 22px 22px 34px; background: var(--nota); color: var(--tinta); transform: rotate(-2.5deg);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 20px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 20px 100%;
+}
+.nota p, .nota ul { margin: 0; }
+.nota ul { padding: 0; list-style: none; }
+.nota-cab { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); font-weight: 700; }
+.nota-cab strong { font-size: 2.25rem; line-height: 1; letter-spacing: -.03em; }
+.nota li, .nota-total { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px dashed #2a152880; }
+.nota small { display: block; font-size: .9rem; }
+.nota b { font-variant-numeric: tabular-nums; }
+.nota-total { border: 0; font-size: 1.2rem; font-weight: 700; }
+.nota .nota-plazo { padding-top: 4px; line-height: 1.4; }
+
+main.ancho > section { padding: 56px 0 0; }
+main.ancho h2 { margin: 0 0 24px; font-size: clamp(1.6rem, 5vw, 2.25rem); line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
+.pasos { display: grid; gap: 24px; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.pasos li { counter-increment: paso; padding-top: 16px; border-top: 3px solid var(--marca); }
+.pasos h3 { margin: 0; font-size: 1.25rem; }
+.pasos h3::before { content: counter(paso) ". "; color: var(--marca); }
+.pasos p { margin: 6px 0 0; color: var(--suave); max-width: 34em; }
+.incluye dl { display: grid; gap: 0 48px; margin: 0; }
+.incluye dl div { padding: 16px 0; border-top: 1px solid var(--linea); }
+.incluye dt { font-weight: 700; }
+.incluye dd { margin: 4px 0 0; color: var(--suave); }
+main.ancho > .cierre { margin: 56px 0 64px; padding: 32px 24px; background: var(--panel); border-radius: 12px; }
+.cierre h2 { margin-bottom: 8px; }
+.cierre p { margin: 0 0 20px; }
+
+@media (min-width: 800px) {
+  .hero { padding-bottom: 80px; }
+  .hero-cuerpo { grid-template-columns: 1.3fr 1fr; align-items: center; padding-top: 48px; }
+  .pasos { grid-template-columns: repeat(3, 1fr); }
+  .incluye dl { grid-template-columns: 1fr 1fr; }
+  main.ancho > section { padding-top: 80px; }
+  main.ancho > .cierre { margin: 80px 0; padding: 48px; }
+}

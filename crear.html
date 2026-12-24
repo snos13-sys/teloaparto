@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dktoubkeseixmoipuogj.supabase.co; img-src 'self' data: https://dktoubkeseixmoipuogj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex">
+<title>Crear mi tienda · teloaparto</title>
+<link rel="icon" href="img/icono-192.png">
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+<main class="hoja">
+<a class="marca" href="./">teloaparto</a>
+<section id="cargando" data-vista><p class="suave">Cargando…</p></section>
+<section id="formulario" data-vista hidden>
+  <h1>Crear mi tienda</h1>
+  <p class="suave" id="completar" hidden>Tu cuenta ya está creada. Solo faltan los datos de tu tienda. <button type="button" id="otraCuenta">Usar otra cuenta</button></p>
+  <form id="f">
+    <label>Nombre de la tienda <input id="nombre" required minlength="2" maxlength="60" autocomplete="organization"></label>
+    <label>Giro <small>(ropa, zapatos, accesorios…)</small>
+      <input id="giro" required minlength="2" maxlength="40" list="giros">
+    </label>
+    <datalist id="giros"><option value="Ropa"><option value="Zapatos"><option value="Accesorios"><option value="Juguetes"><option value="Belleza"><option value="Hogar"></datalist>
+    <label>Tu nombre <input id="contacto" required minlength="2" maxlength="80" autocomplete="name"></label>
+    <label>WhatsApp <small>(10 dígitos)</small> <input id="whatsapp" type="tel" required maxlength="20" autocomplete="tel-national"></label>
+    <div id="datosCuenta">
+      <label>Correo <input id="email" type="email" autocomplete="username"></label>
+      <label>Contraseña <small>(8 caracteres o más)</small> <input id="pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+    <button class="principal completo" id="enviar">Enviar solicitud</button>
+  </form>
+  <p>¿Ya tienes tienda? <a href="panel.html">Entra aquí</a></p>
+</section>
+<section id="confirmar" data-vista hidden>
+  <h1>Confirma tu correo</h1>
+  <p>Te mandamos un mensaje. Ábrelo, confirma tu correo y luego <a href="panel.html">entra aquí</a> para terminar tu solicitud.</p>
+</section>
+<section id="recibida" data-vista hidden>
+  <h1>Recibimos tu solicitud</h1>
+  <p>Te avisamos por WhatsApp cuando esté aprobada.</p>
+  <div class="botones">
+    <a class="boton principal" id="avisar" target="_blank" rel="noopener" hidden>Avisar por WhatsApp</a>
+    <a class="boton" href="panel.html">Ir a mi panel</a>
+  </div>
+</section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/crear.js"></script>
+</body>
+</html>
