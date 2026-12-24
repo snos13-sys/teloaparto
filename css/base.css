@@ -1,0 +1,27 @@
+/* Estilos que comparten todas las páginas. */
+:root {
+  --tinta: #1f2933;
+  --suave: #5b6773;
+  --fondo: #ffffff;
+  --marca: #0f766e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.portada {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.portada h1 { margin: 0; font-size: 2.5rem; letter-spacing: -0.02em; color: var(--marca); }
+.portada p { margin: 8px 0 0; color: var(--suave); }
+.portada .aviso { margin-top: 24px; color: var(--tinta); font-weight: 600; }
