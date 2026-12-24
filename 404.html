@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- Página pública de las tiendas. GitHub Pages la entrega en cualquier dirección que no sea un archivo: /nombre-de-la-tienda -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8yI3p5O5fo5FuATxadJ9Eh0B57MTfgJo3UU5Uw4xs3Q='; connect-src 'self' https://dktoubkeseixmoipuogj.supabase.co; img-src 'self' data: https://dktoubkeseixmoipuogj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script>(function(){var n=/github\.io$/.test(location.hostname)?2:1,c='/'+location.pathname.split('/').filter(Boolean).slice(0,n).join('/');if(c!==location.pathname)location.replace(c+location.search+location.hash)})()</script>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Tienda</title>
+<link rel="icon" href="img/icono-192.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/tienda.css">
+</head>
+<body>
+<header id="barraTienda" hidden><div>
+  <a id="inicio" href="#"><img id="logo" alt="" hidden><span id="marca"></span></a>
+  <a id="irCarrito" href="#carrito">Carrito <span id="nCarrito" hidden></span></a>
+</div></header>
+<main class="tienda-hoja">
+<section id="cargando" data-vista><p class="suave">Cargando…</p></section>
+<section id="fallo" data-vista hidden>
+  <p class="error" id="errorCarga" role="alert"></p>
+  <button type="button" id="reintentar">Reintentar</button>
+</section>
+<section id="noexiste" class="estrecha" data-vista hidden>
+  <h1>No encontramos esta tienda</h1>
+  <p>Revisa que la dirección esté bien escrita o pídele la liga a la tienda.</p>
+</section>
+<section id="aviso" class="estrecha" data-vista hidden><h1 id="avisoTitulo"></h1><p id="avisoTexto"></p></section>
+
+<section id="catalogo" data-vista hidden>
+  <a class="ultimo" id="ultimo" hidden></a>
+  <div id="filtrosTienda">
+    <input id="q" type="search" placeholder="Buscar en la tienda" aria-label="Buscar en la tienda">
+    <div class="chips" id="cats" role="group" aria-label="Categorías"></div>
+    <div class="selectores"><select id="fTalla" aria-label="Talla"></select><select id="fColor" aria-label="Color"></select></div>
+  </div>
+  <ul id="rejilla"></ul>
+  <p class="recuadro" id="nada" hidden></p>
+</section>
+
+<section id="producto" data-vista hidden>
+  <a class="volver" href="#">‹ Ver todo</a>
+  <div><div id="galeria" role="group" aria-label="Fotos"></div><p class="suave" id="masFotos"></p></div>
+  <div class="ficha-producto">
+    <h1 id="pNombre"></h1>
+    <p class="precio"><span id="pPrecio"></span><small id="pQuedan"></small></p>
+    <fieldset id="gColores"><legend>Color: <span id="elColor"></span></legend><div class="opciones" id="oColores"></div></fieldset>
+    <fieldset id="gTallas"><legend>Talla</legend><div class="opciones" id="oTallas"></div></fieldset>
+    <p id="pDesc"></p>
+    <div class="fija"><p class="error" id="pAviso" role="alert"></p><button type="button" class="principal" id="agregar">Agregar al carrito</button></div>
+  </div>
+</section>
+
+<section id="carrito" class="estrecha" data-vista hidden>
+  <a class="volver" href="#">‹ Seguir viendo</a>
+  <h1>Tu carrito</h1>
+  <p class="error" id="avisosCarrito" role="status"></p>
+  <p id="sinCarrito">Tu carrito está vacío. <a href="#">Ver productos</a></p>
+  <div id="conCarrito">
+    <ul id="lineas"></ul>
+    <form id="fPedido" novalidate>
+      <h2>Tus datos</h2>
+      <label>Nombre <input id="cNombre" autocomplete="name" maxlength="80"></label>
+      <label>WhatsApp <small>(10 dígitos)</small> <input id="cTel" type="tel" autocomplete="tel-national" maxlength="20"></label>
+      <label class="casilla"><input type="checkbox" id="cEnvio"> <span>Quiero envío <small>(el costo se acuerda por WhatsApp)</small></span></label>
+      <label id="filaDom" hidden>Domicilio <textarea id="cDom" rows="2" maxlength="300" autocomplete="street-address"></textarea></label>
+      <label>Nota para la tienda <small>(opcional)</small> <input id="cNota" maxlength="300"></label>
+      <p class="suave" id="plazo"></p>
+      <div class="fija">
+        <p class="error" id="errorPedido" role="alert"></p>
+        <p class="renglon-total"><span>Total</span><span id="cTotal"></span></p>
+        <button class="principal" id="apartar">Apartar</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="pedido" class="estrecha" data-vista hidden>
+  <h1 id="eTitulo"></h1>
+  <p id="eTexto"></p>
+  <div class="nota-pedido">
+    <p class="np-cab"><span>Apartado</span><strong id="eNumero"></strong></p>
+    <ul id="eItems"></ul>
+    <p class="np-total"><span>Total</span><span id="eTotal"></span></p>
+    <p id="ePlazo">Vence el <b id="eLimite"></b></p>
+  </div>
+  <p>¿No se abrió WhatsApp? <button type="button" id="copiar">Copiar el mensaje</button></p>
+  <p id="copiado" role="status"></p>
+  <a href="#">Seguir viendo la tienda</a>
+  <div class="fija"><a class="boton principal" id="enviarWa" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a></div>
+</section>
+</main>
+<footer class="pie">Tienda en <a href="./">teloaparto</a></footer>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/tienda.js"></script>
+</body>
+</html>

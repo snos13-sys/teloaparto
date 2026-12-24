@@ -153,5 +153,8 @@
   };
   const ligaWa = (numero, texto) => 'https://wa.me/52' + numero + '?text=' + encodeURIComponent(texto);
 
-  Object.assign(window.TLA, { crearSesion, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa });
+  // Llamadas sin sesión, para la página pública de las tiendas.
+  const publico = (nombre, datos) => pedir('/rest/v1/rpc/' + nombre, { metodo: 'POST', datos });
+
+  Object.assign(window.TLA, { crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa });
 })();
