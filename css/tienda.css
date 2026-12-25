@@ -53,7 +53,7 @@ a { color: var(--acento); }
 .cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-bottom: 12px; }
 #verTodo { flex: none; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
 .como { margin-top: clamp(40px, 6vw, 72px); padding-block: clamp(32px, 5vw, 60px); background: var(--panel); background: color-mix(in srgb, var(--marca) 9%, #fff); }
-.como .w { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 32px; }
+.como .w { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 24px 32px; }
 .como h2 { grid-column: 1 / -1; }
 .como h3 { margin: 0 0 4px; font-size: 1.1rem; }
 .como p { margin: 0; }
@@ -143,6 +143,37 @@ body[data-pantalla=carrito] #waTienda, body[data-pantalla=pedido] #waTienda { di
 body[data-pantalla=carrito] { padding-bottom: 130px; }
 body[data-pantalla=pedido] { padding-bottom: 80px; }
 
+#anuncio b { margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #d5f2e3; color: #0b5d3b; font-size: .85rem; }
+#horas li { display: flex; flex-wrap: wrap; gap: 0 8px; }
+#horas li > :first-child { font-weight: 600; }
+#estadoHoras { margin-top: 6px; font-weight: 600; }
+
+#verGuia { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--acento); text-decoration: underline; text-underline-offset: 4px; }
+#guia { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0 24px 28px; border: 0; border-radius: 8px; color: var(--tinta); overflow-y: auto; overscroll-behavior: contain; }
+#guia::backdrop { background: #2a1528a6; }
+body:has(#guia[open]) { overflow: hidden; }
+.g-cab { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0 8px; background: #fff; }
+#guia h2 { margin: 0; font: 400 1.6rem/1.15 Marcellus, Georgia, serif; overflow-wrap: anywhere; }
+#guia h3 { margin: 28px 0 4px; font-size: 1.15rem; }
+#guia p { margin: 0 0 14px; }
+#cerrarGuia { margin-right: -12px; font-size: 1.9rem; font-weight: 400; }
+.g-tabla { overflow-x: auto; border: 1px solid var(--linea); border-radius: 6px; }
+.g-tabla table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.g-tabla th, .g-tabla td { padding: 12px 14px; text-align: center; }
+.g-tabla thead th { background: var(--panel); font-weight: 600; line-height: 1.25; }
+.g-tabla tbody tr { border-top: 1px solid var(--linea); }
+.g-tabla tr > :first-child { position: sticky; left: 0; background: var(--panel); }
+.g-tabla tr.mia > * { background: var(--nota); color: #2a1528; font-weight: 700; }
+.g-como { display: grid; grid-template-columns: 1fr 240px; gap: 24px; align-items: start; }
+#gPasos { margin: 0; padding-left: 22px; }
+#gPasos li { padding: 0 0 12px 4px; }
+#gPasos span { display: block; color: var(--suave); }
+.dibujo-guia { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+.dibujo-guia .contorno { fill: var(--panel); stroke: #a897a5; stroke-width: 2; stroke-linejoin: round; }
+.dibujo-guia .medida { fill: none; stroke: var(--tinta); stroke-width: 2; stroke-dasharray: 5 4; }
+.dibujo-guia circle { fill: var(--tinta); }
+.dibujo-guia text { fill: #fff; font-size: 13px; font-weight: 700; }
+
 @media (max-width: 799px) {
   #barraTienda > div:first-child { min-height: 60px; }
   #menu { display: none; }
@@ -155,6 +186,10 @@ body[data-pantalla=pedido] { padding-bottom: 80px; }
   #circulos button { flex: 0 0 116px; }
   .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 12px; }
   .como .w { grid-template-columns: 1fr; }
+  #guia { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
+  .g-tabla th, .g-tabla td { padding: 12px 10px; }
+  .g-como { grid-template-columns: 1fr; }
+  #gDibujo { order: -1; }
   body[data-pantalla=producto] #waTienda { display: none; }
   body[data-pantalla=producto] { padding-bottom: 72px; }
 }

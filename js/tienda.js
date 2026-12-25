@@ -1,6 +1,6 @@
 // Página pública de una tienda: catálogo, producto, carrito y apartado. No pide cuenta.
 (function () {
-  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, SUPABASE_URL } = window.TLA;
+  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, medidas, SUPABASE_URL } = window.TLA;
   const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
   const urlFoto = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
@@ -30,9 +30,10 @@
     $('pieNombre').textContent = t.nombre;
     $('pieTexto').textContent = abierta ? 'Pedidos y dudas por WhatsApp' : '';
     if (abierta) {
-      $('anuncio').textContent = 'Aparta en línea y paga por WhatsApp. Tienes ' + dias + ' para confirmar.';
+      $('anuncioTexto').textContent = 'Aparta en línea y paga por WhatsApp. Tienes ' + dias + ' para confirmar.';
       $('pPlazo').textContent = 'Te lo guardamos ' + dias + '.';
       $('waTienda').href = ligaWa(t.whatsapp, 'Hola, vi tu tienda en línea y tengo una duda.');
+      pintarHorario();
     }
     if (t.estado !== 'abierta') {
       $('avisoTitulo').textContent = t.estado === 'suspendida' ? 'Por ahora no recibimos pedidos' : 'Próximamente';
@@ -43,6 +44,41 @@
     carrito = leer(K.carrito, []).filter(x => x && Number.isInteger(x.id) && x.n > 0);
     avisos = ajustar();
     return true;
+  }
+
+  // ------------------------------------------------------------ horario
+  const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const mayus = x => x[0].toUpperCase() + x.slice(1);
+  const enMin = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const hora = h => { const n = Number(h.slice(0, 2)); return (n % 12 || 12) + h.slice(2, 5) + (n < 12 ? ' a.m.' : ' p.m.'); };
+  const alas = h => (Number(h.slice(0, 2)) % 12 === 1 ? 'a la ' : 'a las ') + hora(h);
+
+  // Se calcula con la hora de la tienda, no con la del celular del cliente. dia: 0 = lunes.
+  function estadoHorario(h, zona, momento) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zona, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(momento).map(x => [x.type, x.value]));
+    const dia = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), min = Number(p.hour) * 60 + Number(p.minute);
+    const de = d => h[(d + 7) % 7 + 1], ayer = de(dia - 1), hoy = de(dia), noche = v => enMin(v[1]) <= enMin(v[0]);   // cierra pasada la medianoche
+    if (ayer && noche(ayer) && min < enMin(ayer[1])) return { abierto: true, texto: 'Abierto ahora, cierra ' + alas(ayer[1]) };
+    if (hoy && min >= enMin(hoy[0]) && (noche(hoy) || min < enMin(hoy[1]))) return { abierto: true, texto: 'Abierto ahora, cierra ' + alas(hoy[1]) };
+    if (hoy && min < enMin(hoy[0])) return { abierto: false, texto: 'Cerrado ahora, abre hoy ' + alas(hoy[0]) };
+    for (let i = 1; i <= 7; i++) if (de(dia + i)) return { abierto: false, texto: 'Cerrado ahora, abre ' + (i === 1 ? 'mañana' : 'el ' + DIAS[(dia + i) % 7]) + ' ' + alas(de(dia + i)[0]) };
+    return null;
+  }
+  // Junta los días seguidos con las mismas horas: "Lunes a sábado".
+  function pintarHorario() {
+    const h = t.horario || {}, grupos = [];
+    DIAS.forEach((d, i) => {
+      const v = h[i + 1], x = v ? hora(v[0]) + ' a ' + hora(v[1]) : 'Cerrado', u = grupos[grupos.length - 1];
+      if (u && u.x === x) u.fin = d; else grupos.push({ x, ini: d, fin: d });
+    });
+    $('horario').hidden = !Object.keys(h).length;
+    $('horas').replaceChildren(...grupos.map(g => el('li', {}, el('span', {}, mayus(g.ini) + (g.fin === g.ini ? '' : (DIAS.indexOf(g.fin) - DIAS.indexOf(g.ini) === 1 ? ' y ' : ' a ') + g.fin)), ' ', el('span', {}, g.x))));
+    pintarEstado();
+  }
+  function pintarEstado() {
+    const e = t && t.horario ? estadoHorario(t.horario, t.zona, new Date()) : null;
+    $('abiertoAhora').hidden = !(e && e.abierto);
+    $('estadoHoras').textContent = e ? e.texto : '';
   }
 
   const buscarVar = id => { for (const p of t.productos) for (const v of p.variantes) if (v.id === id) return { p, v }; return null; };
@@ -114,17 +150,20 @@
   }
   const conMouse = matchMedia('(hover: hover)').matches;
 
-  // Portada: el producto más nuevo que tenga foto y existencia.
+  // Portada: la foto de la tienda si subió una; si no, el producto más nuevo con foto y existencia.
   function pintarPortada(ver) {
-    const p = ver && t.productos.find(x => x.fotos.length && x.variantes.some(v => v.hay > 0));
-    $('portada').hidden = !p;
-    if (!p) return;
+    const propia = t.portada, p = ver && t.productos.find(x => (propia || x.fotos.length) && x.variantes.some(v => v.hay > 0));
+    $('portada').hidden = !(p || (ver && propia));
+    if (propia && $('poFoto').src !== urlFoto(propia)) $('poFoto').src = urlFoto(propia);
+    $('poVer').hidden = !p;
+    if (!p) { $('poTitulo').textContent = t.nombre; $('poTexto').textContent = ''; return; }
     const tallas = [...new Set(p.variantes.filter(v => v.hay > 0).map(v => v.talla).filter(Boolean))];
     const lista = tallas.length > 1 ? tallas.slice(0, -1).join(', ') + ' y ' + tallas[tallas.length - 1] : tallas[0];
     const min = Math.min(...p.variantes.map(v => v.precio));
-    $('poTitulo').textContent = 'Recién llegó: ' + p.nombre;
-    $('poTexto').textContent = (p.variantes.some(v => v.precio > min) ? 'Desde ' : '') + pesos(min) + (lista ? (tallas.length > 1 ? '. Tallas ' : '. Talla ') + lista : '') + '.';
+    $('poTitulo').textContent = propia ? t.nombre : 'Recién llegó: ' + p.nombre;
+    $('poTexto').textContent = (propia ? 'Recién llegó: ' + p.nombre + '. ' : '') + (p.variantes.some(v => v.precio > min) ? 'Desde ' : '') + pesos(min) + (lista ? (tallas.length > 1 ? '. Tallas ' : '. Talla ') + lista : '') + '.';
     $('poVer').href = '#p/' + p.id;
+    if (propia) return;
     const src = urlFoto(p.fotos[p.fotos.length - 1].ruta);
     if ($('poFoto').src !== src) $('poFoto').src = src;
   }
@@ -175,6 +214,7 @@
     $('pNombre').textContent = prod.nombre;
     $('pDesc').textContent = prod.descripcion;
     $('pAviso').textContent = '';
+    $('verGuia').hidden = !guiaDe(prod);
     pintarOpciones(colores, tallas);
     pintarGaleria();
     pintarOtros();
@@ -244,6 +284,22 @@
     const otros = [...hay.filter(igual), ...hay.filter(p => !igual(p))].slice(0, 4);
     $('otros').hidden = !otros.length;
     $('rejillaOtros').replaceChildren(...otros.map(p => tarjeta(p, '')));
+  }
+
+  // ------------------------------------------------------------ guía de tallas
+  const guiaDe = p => (t.guias || []).find(g => g.id === p.guia);
+  function abrirGuia() {
+    const g = guiaDe(prod), ms = medidas.conocidas(g), dibujo = medidas.dibujo(g);
+    $('gTitulo').textContent = 'Guía de tallas: ' + g.nombre;
+    $('gCab').replaceChildren(el('tr', {}, el('th', { scope: 'col' }, 'Talla'), ...g.columnas.map(c => el('th', { scope: 'col' }, c))));
+    $('gFilas').replaceChildren(...g.filas.map(f => el('tr', { clase: sel.talla && medidas.limpio(f.talla) === medidas.limpio(sel.talla) ? 'mia' : '' },
+      el('th', { scope: 'row' }, f.talla), ...f.valores.map(v => el('td', {}, v || '–')))));
+    $('gMedir').hidden = !ms.length;
+    $('gComo').textContent = medidas.TIPOS[g.tipo].como;
+    $('gPasos').replaceChildren(...ms.map(m => el('li', {}, el('b', {}, m.n), el('span', {}, m.como))));
+    $('gDibujo').replaceChildren(...(dibujo ? [dibujo] : []));
+    $('guia').showModal();
+    $('guia').scrollTop = 0;
   }
 
   function agregar() {
@@ -356,6 +412,7 @@
   async function ruta() {
     const h = location.hash || '#';
     if (h === actual) return;
+    if ($('guia').open) $('guia').close();
     if (actual === '#') desplazado = window.scrollY;
     actual = h;
     const mio = ++turno;
@@ -415,6 +472,10 @@
     if (n !== foto) { foto = n; marcarFoto(); }
   });
   $('agregar').addEventListener('click', agregar);
+  $('verGuia').addEventListener('click', abrirGuia);
+  $('cerrarGuia').addEventListener('click', () => $('guia').close());
+  $('guia').addEventListener('click', ev => { if (ev.target === $('guia')) $('guia').close(); });      // tocar afuera
+  setInterval(pintarEstado, 60000);
   $('cEnvio').addEventListener('change', () => { $('filaDom').hidden = !$('cEnvio').checked; if ($('cEnvio').checked) $('cDom').focus(); });
   $('fPedido').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('apartar'), $('errorPedido'), apartar); });
   $('reintentar').addEventListener('click', abrir);

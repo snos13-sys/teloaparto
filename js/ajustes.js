@@ -2,18 +2,23 @@
 (function () {
   const { $, el, conBoton, comprimir, tema, ErrorApi, SUPABASE_URL } = window.TLA;
   const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-  let sesion, tienda, alGuardar, sucio = false, logo = null, nuevo = null, filas = [];
+  let sesion, tienda, alGuardar, sucio = false, filas = [];
+  // Logo y portada funcionan igual: ruta = la guardada; nuevo = la que se acaba de escoger.
+  const IMGS = {
+    logo: { ruta: null, nuevo: null, img: 'a-logo', texto: 'a-logoTexto', quitar: 'a-quitarLogo', archivo: 'a-archivo', error: 'errorLogo', tam: 'mini' },
+    portada: { ruta: null, nuevo: null, img: 'a-portada', texto: 'a-portadaTexto', quitar: 'a-quitarPortada', archivo: 'a-archivoPortada', error: 'errorPortada', tam: 'grande' }
+  };
 
   const urlLogo = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const cambio = () => { sucio = true; $('errorAjustes').textContent = $('okAjustes').textContent = ''; };
 
-  function pintarLogo() {
-    const src = nuevo ? nuevo.url : logo ? urlLogo(logo) : '';
-    $('a-logo').hidden = $('a-quitarLogo').hidden = !src;
-    if (src) $('a-logo').src = src;
-    $('a-logoTexto').textContent = src ? 'Cambiar logo' : 'Subir logo';
+  function pintarImg(k) {
+    const x = IMGS[k], src = x.nuevo ? x.nuevo.url : x.ruta ? urlLogo(x.ruta) : '';
+    $(x.img).hidden = $(x.quitar).hidden = !src;
+    if (src) $(x.img).src = src;
+    $(x.texto).textContent = (src ? 'Cambiar ' : 'Subir ') + k;
   }
-  function soltar() { if (nuevo) URL.revokeObjectURL(nuevo.url); nuevo = null; }
+  function soltar(k) { const x = IMGS[k]; if (x.nuevo) URL.revokeObjectURL(x.nuevo.url); x.nuevo = null; }
 
   function pintarHorario(h) {
     filas = DIAS.map((dia, i) => {
@@ -31,8 +36,7 @@
   }
 
   function abrir() {
-    soltar();
-    logo = tienda.logo;
+    for (const k in IMGS) { soltar(k); IMGS[k].ruta = tienda[k] || null; $(IMGS[k].error).textContent = ''; pintarImg(k); }
     $('a-nombre').value = tienda.nombre;
     $('a-giro').value = tienda.giro;
     $('a-wa').value = tienda.whatsapp;
@@ -40,8 +44,7 @@
     $('a-dias').value = tienda.dias || 2;
     $('a-zona').value = tienda.zona || 'America/Mexico_City';
     pintarHorario(tienda.horario || {});
-    pintarLogo();
-    $('errorAjustes').textContent = $('okAjustes').textContent = $('errorLogo').textContent = '';
+    $('errorAjustes').textContent = $('okAjustes').textContent = '';
     sucio = false;
   }
 
@@ -56,39 +59,45 @@
       if (!f.abre.value || !f.cierra.value || f.abre.value === f.cierra.value) fallo('Revisa las horas del ' + f.dia.toLowerCase() + '.', f.abre);
       horario[i + 1] = [f.abre.value, f.cierra.value];
     });
-    const anterior = tienda.logo;
-    let ruta = logo;
-    if (nuevo) {
-      ruta = tienda.id + '/logo/' + crypto.randomUUID() + (nuevo.blob.type === 'image/webp' ? '.webp' : '.jpg');
-      await sesion.api('/storage/v1/object/fotos/' + ruta, { metodo: 'POST', archivo: nuevo.blob });
-    }
+    const antes = tienda, rutas = {}, subidas = [];
     try {
+      for (const k in IMGS) {
+        const x = IMGS[k];
+        rutas[k] = x.ruta;
+        if (!x.nuevo) continue;
+        rutas[k] = tienda.id + '/' + k + '/' + crypto.randomUUID() + (x.nuevo.blob.type === 'image/webp' ? '.webp' : '.jpg');
+        await sesion.api('/storage/v1/object/fotos/' + rutas[k], { metodo: 'POST', archivo: x.nuevo.blob });
+        subidas.push(rutas[k]);
+      }
       tienda = await sesion.rpc('guardar_tienda', { p: { nombre: $('a-nombre').value, giro: $('a-giro').value, whatsapp: tel, color: $('a-color').value,
-        logo: ruta, dias: Number($('a-dias').value), zona: $('a-zona').value, horario } });
-    } catch (e) { if (nuevo) await borrar(ruta); throw e; }
-    if (anterior && anterior !== ruta) await borrar(anterior);
+        ...rutas, dias: Number($('a-dias').value), zona: $('a-zona').value, horario } });
+    } catch (e) { for (const r of subidas) await borrar(r); throw e; }
+    for (const k in IMGS) if (antes[k] && antes[k] !== rutas[k]) await borrar(antes[k]);
     alGuardar(tienda);
     abrir();
     $('okAjustes').textContent = 'Cambios guardados.';
   }
   // Si falla, solo queda un archivo suelto.
-  async function borrar(ruta) { try { await sesion.api('/storage/v1/object/fotos', { metodo: 'DELETE', datos: { prefixes: [ruta] } }); } catch (e) { console.warn('Logo sin borrar', e.message); } }
+  async function borrar(ruta) { try { await sesion.api('/storage/v1/object/fotos', { metodo: 'DELETE', datos: { prefixes: [ruta] } }); } catch (e) { console.warn('Imagen sin borrar', e.message); } }
 
   function eventos() {
     $('fAjustes').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardarAjustes'), $('errorAjustes'), guardar); });
     for (const id of ['a-nombre', 'a-giro', 'a-wa', 'a-dias', 'a-zona']) $(id).addEventListener('input', cambio);
     $('a-color').addEventListener('input', () => { tema($('a-color').value); cambio(); });
-    $('a-quitarLogo').addEventListener('click', () => { soltar(); logo = null; cambio(); pintarLogo(); });
-    $('a-archivo').addEventListener('change', ev => {
-      const a = ev.target.files[0];
-      if (!a) return;
-      conBoton($('a-archivo'), $('errorLogo'), async () => {
-        const blob = (await comprimir(a)).mini;
-        soltar();
-        nuevo = { blob, url: URL.createObjectURL(blob) };
-        cambio(); pintarLogo();
-      }).finally(() => { ev.target.value = ''; });
-    });
+    for (const k in IMGS) {
+      const x = IMGS[k];
+      $(x.quitar).addEventListener('click', () => { soltar(k); x.ruta = null; cambio(); pintarImg(k); });
+      $(x.archivo).addEventListener('change', ev => {
+        const a = ev.target.files[0];
+        if (!a) return;
+        conBoton($(x.archivo), $(x.error), async () => {
+          const blob = (await comprimir(a))[x.tam];
+          soltar(k);
+          x.nuevo = { blob, url: URL.createObjectURL(blob) };
+          cambio(); pintarImg(k);
+        }).finally(() => { ev.target.value = ''; });
+      });
+    }
     $('a-copiar').addEventListener('click', () => {
       const m = filas.find(f => f.abierto.checked) || filas[0];
       for (const f of filas) if (f.abierto.checked) { f.abre.value = m.abre.value; f.cierra.value = m.cierra.value; }

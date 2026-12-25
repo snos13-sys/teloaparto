@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, fecha, tema, productos, pedidos, ajustes } = window.TLA;
+  const { crearSesion, $, mostrar, conBoton, fecha, tema, productos, pedidos, ajustes, guias } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   const ESTADOS = {
@@ -28,7 +28,10 @@
     tema(t.color);
     $('irAjustes').hidden = $('copiarLiga').hidden = t.estado === 'rechazada';
     $('menu').hidden = t.estado === 'rechazada';
+    // Mientras la base no tenga el SQL 08, lo nuevo no se enseña.
+    $('ligaGuias').hidden = $('filaGuia').hidden = $('filaPortada').hidden = !('portada' in t);
     productos.iniciar(sesion, t);
+    guias.iniciar(sesion);
     pedidos.iniciar(sesion, t);
     ajustes.iniciar(sesion, t, nueva => { tienda = nueva; pintar(nueva); });
   }
@@ -39,11 +42,11 @@
     if (!tienda) return;
     const pedida = location.hash || (tienda.estado === 'pendiente' ? '#productos' : '#pedidos');
     if (pedida === actual) return;
-    if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual === '#ajustes' && !ajustes.puedeSalir())) { history.replaceState(null, '', actual); return; }
+    if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual.startsWith('#guia/') && !guias.puedeSalir()) || (actual === '#ajustes' && !ajustes.puedeSalir())) { history.replaceState(null, '', actual); return; }
     actual = pedida;
     const mio = ++turno;
     const [, que, id] = pedida.match(/^#(\w+)(?:\/(\d+|nuevo))?$/) || [];
-    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : 'productos';
+    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
     document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : '#productos')); });
     if (vista !== 'dentro') mostrar('cargando');
     try {
@@ -51,6 +54,8 @@
       if (vista === 'ajustes') ajustes.ver();
       if (vista === 'productos') await productos.verLista();
       if (vista === 'categorias') await productos.verCategorias();
+      if (vista === 'guias') await guias.verLista();
+      if (vista === 'guia' && !(await guias.verEditor(id === 'nuevo' ? null : Number(id)))) return;
       if (vista === 'editor' && !(await productos.verEditor(id === 'nuevo' ? null : Number(id)))) return;
       if (mio === turno) { mostrar(vista); window.scrollTo(0, 0); }
     } catch (e) { if (mio === turno) falla(e); }
@@ -86,7 +91,7 @@
     });
   });
   $('salir').addEventListener('click', async () => {
-    if (!productos.puedeSalir() || !ajustes.puedeSalir() || !confirm('¿Cerrar sesión?')) return;
+    if (!productos.puedeSalir() || !guias.puedeSalir() || !ajustes.puedeSalir() || !confirm('¿Cerrar sesión?')) return;
     await sesion.salir();
     location.replace('panel.html');
   });

@@ -10,14 +10,16 @@
     morada: '#7b3fa0', naranja: '#ef7d1a', vino: '#6d1b2f', marino: '#1b2a4e', dorado: '#c9a227', plateado: '#c0c4c8' };
   const hexDe = n => { for (const p of n.toLowerCase().split(/\s+/).reverse()) if (p === 'café') return '#6f4e37'; else if (HEX[p]) return HEX[p]; return '#bdbdbd'; };
 
-  let sesion, tienda, lista = [], cats = [], ed = null, sucio = false, buscando = '';
+  let sesion, tienda, lista = [], cats = [], guias = [], ed = null, sucio = false, buscando = '';
 
   // ------------------------------------------------------------ lista
   async function cargar() {
-    [cats, lista] = await Promise.all([
+    const conGuias = 'portada' in tienda;      // la base ya tiene el SQL 08
+    [cats, lista, guias] = await Promise.all([
       sesion.api('/rest/v1/categorias?select=id,nombre,orden&order=orden,nombre'),
-      sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' +
-        'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc')
+      sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') +
+        'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc'),
+      conGuias ? sesion.api('/rest/v1/guias?select=id,nombre&order=nombre') : []
     ]);
     for (const p of lista) { p.variantes.sort((a, b) => a.orden - b.orden); p.fotos.sort((a, b) => a.orden - b.orden || a.id - b.id); }
   }
@@ -104,7 +106,7 @@
     const colores = [];
     for (const v of vs) if (v.color && !colores.some(c => c.nombre === v.color)) colores.push({ nombre: v.color, hex: v.color_hex || hexDe(v.color) });
     ed = {
-      id: p ? p.id : null, actualizado: p ? p.actualizado : null,
+      id: p ? p.id : null, actualizado: p ? p.actualizado : null, guiaIni: (p && p.guia_id) || null,
       tallas: [...new Set(vs.map(v => v.talla).filter(Boolean))], colores,
       celdas: new Map(vs.map(v => [llave(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia, apartado: v.apartado, precio: v.precio === null ? '' : String(v.precio) }])),
       fotos: p ? p.fotos.map(f => ({ ...f, colorIni: f.color, ordenIni: f.orden })) : [], borradas: []
@@ -120,6 +122,8 @@
     $('p-talla').value = $('p-color').value = '';
     $('errorEditor').textContent = $('errorFotos').textContent = '';
     pintarSelectCat(p ? p.categoria_id : null);
+    $('p-guia').replaceChildren(el('option', { value: '' }, guias.length ? 'Sin guía' : 'Todavía no tienes guías'), ...guias.map(g => el('option', { value: g.id }, g.nombre)));
+    $('p-guia').value = ed.guiaIni || '';
     pintarVariantes();
     pintarFotos();
     sucio = false;
@@ -311,6 +315,11 @@
     // Ya quedó guardado: si falla una foto, al reintentar solo sigue con lo que falta.
     ed.id = r.id; ed.actualizado = r.actualizado;
     for (const v of variantes) Object.assign(celda(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia });
+    const guia = Number($('p-guia').value) || null;
+    if (guia !== ed.guiaIni) {
+      try { await sesion.api('/rest/v1/productos?id=eq.' + ed.id, { metodo: 'PATCH', datos: { guia_id: guia } }); ed.guiaIni = guia; }
+      catch (e) { throw new ErrorApi('El producto se guardó, pero faltó la guía de tallas: ' + e.message + ' Dale Guardar otra vez.'); }
+    }
     try { await guardarFotos(); }
     catch (e) { throw new ErrorApi('El producto se guardó, pero faltan fotos: ' + e.message + ' Dale Guardar otra vez.'); }
     sucio = false;
@@ -353,7 +362,7 @@
       $('verApartados').hidden = true;
       try { await guardar(); } finally { $('guardar').textContent = 'Guardar producto'; }
     }); });
-    for (const id of ['p-nombre', 'p-desc', 'p-precio', 'p-cat', 'p-visible']) $(id).addEventListener('input', cambio);
+    for (const id of ['p-nombre', 'p-desc', 'p-precio', 'p-cat', 'p-guia', 'p-visible']) $(id).addEventListener('input', cambio);
     $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); });
     const conEnter = (id, f) => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });
     $('masTalla').addEventListener('click', masTalla); conEnter('p-talla', masTalla);

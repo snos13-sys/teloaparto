@@ -95,3 +95,19 @@
 .copiar { margin-top: 12px; }
 .fija .aviso-ok { margin-bottom: 8px; }
 .fija .aviso-ok:empty { display: none; }
+
+/* Portada y guías de tallas */
+.sub { margin: 20px 0 0; font-weight: 600; }
+#a-portada { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 10px; border-radius: 8px; background: var(--panel); }
+#filaPortada .logo-fila { margin-top: 10px; }
+#fGuia { padding-bottom: 130px; }
+.guias { margin-top: 16px !important; }
+.guias a { display: flex; flex-direction: column; padding: 14px 0; border-top: 1px solid var(--linea); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.g-filas li { padding: 14px 0; border-bottom: 1px solid var(--linea); }
+.g-filas .barra { align-items: center; margin: 0; overflow-wrap: anywhere; }
+.g-valores { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+.g-valores label { margin: 0; font-weight: 400; font-size: .9rem; overflow-wrap: anywhere; }
+.g-valores input { margin-top: 4px; font-size: 1rem; }
+#g-prods .casilla { margin: 0; font-weight: 400; }
+#g-prods span { min-width: 0; overflow-wrap: anywhere; }
+#g-borrar { margin-top: 32px; }
