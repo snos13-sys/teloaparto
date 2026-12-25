@@ -10,15 +10,21 @@
     morada: '#7b3fa0', naranja: '#ef7d1a', vino: '#6d1b2f', marino: '#1b2a4e', dorado: '#c9a227', plateado: '#c0c4c8' };
   const hexDe = n => { for (const p of n.toLowerCase().split(/\s+/).reverse()) if (p === 'café') return '#6f4e37'; else if (HEX[p]) return HEX[p]; return '#bdbdbd'; };
 
+  const GENEROS = [['mujer', 'Mujer'], ['hombre', 'Hombre'], ['unisex', 'Unisex'], ['nina', 'Niña'], ['nino', 'Niño']];
+  const nomGenero = g => (GENEROS.find(x => x[0] === g) || [])[1] || '';
+
+  let conGenero = true;                        // false si la base todavía no tiene el SQL 12
+  let marcando = false, marcados = new Set(), vistos = [];  // para marcar varios productos a la vez
   let sesion, tienda, lista = [], cats = [], guias = [], ed = null, sucio = false, buscando = '';
 
   // ------------------------------------------------------------ lista
   async function cargar() {
     const conGuias = 'portada' in tienda;      // la base ya tiene el SQL 08
+    const pedir = () => sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') + (conGenero ? 'genero,' : '') +
+        'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc');
     [cats, lista, guias] = await Promise.all([
       sesion.api('/rest/v1/categorias?select=id,nombre,orden&order=orden,nombre'),
-      sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') +
-        'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc'),
+      pedir().catch(e => { if (!conGenero || e.codigo !== '42703') throw e; conGenero = false; return pedir(); }),
       conGuias ? sesion.api('/rest/v1/guias?select=id,nombre&order=nombre') : []
     ]);
     for (const p of lista) { p.variantes.sort((a, b) => a.orden - b.orden); p.fotos.sort((a, b) => a.orden - b.orden || a.id - b.id); }
@@ -30,11 +36,57 @@
     const cat = $('filtroCat').value;
     $('filtroCat').replaceChildren(el('option', { value: '' }, 'Todas las categorías'), ...cats.map(c => el('option', { value: c.id }, c.nombre)));
     $('filtroCat').value = cats.some(c => String(c.id) === cat) ? cat : '';
+    const gen = $('filtroGenero').value;
+    $('filtroGenero').hidden = !conGenero;
+    $('filtroGenero').replaceChildren(el('option', { value: '' }, 'Para quién: todos'), ...GENEROS.filter(([g]) => g === gen || lista.some(p => p.genero === g)).map(([g, n]) => el('option', { value: g }, n)), el('option', { value: 'sin' }, 'Sin marcar'));
+    $('filtroGenero').value = gen;
     const limpio = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const ver = lista.filter(p => (!$('filtroCat').value || String(p.categoria_id) === $('filtroCat').value) && limpio(p.nombre).includes(limpio(buscando.trim())));
-    $('lista').replaceChildren(...ver.map(fila));
+    const ver = lista.filter(p => (!$('filtroCat').value || String(p.categoria_id) === $('filtroCat').value) && (!gen || !conGenero || (p.genero || 'sin') === gen) && limpio(p.nombre).includes(limpio(buscando.trim())));
+    // Al filtrar, solo quedan escogidos los que se ven.
+    marcados = new Set(ver.filter(p => marcados.has(p.id)).map(p => p.id));
+    $('lista').replaceChildren(...ver.map(marcando ? filaMarcar : fila));
+    vistos = ver;
+    pintarMarcar(ver);
     $('vacio').hidden = ver.length > 0;
     $('vacio').textContent = lista.length ? 'Ningún producto coincide con la búsqueda.' : 'Todavía no tienes productos. Agrega el primero con su precio, tallas y fotos.';
+  }
+
+  // Los avisos de "sin marcar" solo salen si la tienda ya usa este dato.
+  function pintarMarcar(ver) {
+    const sin = conGenero ? lista.filter(p => !p.genero).length : 0, usa = sin < lista.length;
+    $('productos').classList.toggle('marcando', marcando);
+    $('barraMarcar').hidden = !marcando;
+    $('verMarcar').hidden = !conGenero || !lista.length || marcando;
+    $('sinMarcar').hidden = !conGenero || !sin || !usa || marcando;
+    $('sinMarcarTexto').textContent = sin + (sin === 1 ? ' producto sin marcar. Tu cliente no lo ve' : ' productos sin marcar. Tu cliente no los ve') + ' al filtrar por Mujer, Hombre y demás.';
+    if (!marcando) return;
+    const n = marcados.size;
+    $('cuantosMarcar').textContent = n ? n + (n === 1 ? ' escogido. ¿Para quién es?' : ' escogidos. ¿Para quién son?') : 'Escoge los productos.';
+    $('todosMarcar').textContent = n && n === ver.length ? 'Ninguno' : 'Escoger todos';
+    $('todosMarcar').disabled = !ver.length;
+    $('todosMarcar').onclick = () => { marcados = new Set(n === ver.length ? [] : ver.map(p => p.id)); pintarLista(); };
+    $('opcionesMarcar').querySelectorAll('button').forEach(b => { b.disabled = !n; });
+  }
+  function filaMarcar(p) {
+    return el('li', { clase: 'producto' }, el('label', { clase: 'escoger' },
+      el('input', { type: 'checkbox', checked: marcados.has(p.id), onchange: ev => { if (ev.target.checked) marcados.add(p.id); else marcados.delete(p.id); pintarMarcar(vistos); } }),
+      p.fotos[0] ? el('img', { src: urlFoto(p.fotos[0].ruta_mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'sinfoto' }, 'Sin foto'),
+      el('span', { clase: 'producto-datos' }, el('b', {}, p.nombre), el('span', { clase: 'suave' }, nomGenero(p.genero) || 'Sin marcar'))));
+  }
+  function marcar(si, filtro) {
+    marcando = si; marcados = new Set();
+    $('errorMarcar').textContent = $('okMarcar').textContent = '';
+    if (filtro !== undefined) $('filtroGenero').value = filtro;
+    pintarLista();
+  }
+  async function aplicarGenero(genero) {
+    const ps = lista.filter(p => marcados.has(p.id));
+    $('okMarcar').textContent = '';
+    await sesion.api('/rest/v1/productos?id=in.(' + ps.map(p => p.id).join() + ')', { metodo: 'PATCH', datos: { genero } });
+    for (const p of ps) p.genero = genero;
+    marcados = new Set();
+    $('errorMarcar').textContent = '';
+    $('okMarcar').textContent = ps.length + (ps.length === 1 ? ' producto: ' : ' productos: ') + (nomGenero(genero) || 'sin marcar') + '.';
   }
 
   function fila(p) {
@@ -52,7 +104,7 @@
         p.fotos[0] ? el('img', { src: urlFoto(p.fotos[0].ruta_mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'sinfoto' }, 'Sin foto'),
         el('span', { clase: 'producto-datos' },
           el('b', {}, p.nombre),
-          el('span', {}, pesos(p.precio) + (cat ? ' · ' + cat.nombre : '')),
+          el('span', {}, pesos(p.precio) + (cat ? ' · ' + cat.nombre : '') + (p.genero ? ' · ' + nomGenero(p.genero) : '')),
           el('span', { clase: libres ? 'suave' : 'agotado' }, (libres ? libres + (libres === 1 ? ' disponible' : ' disponibles') : 'Agotado') + (apart ? ' · ' + apart + ' en apartado' : '')),
           p.visible ? null : el('span', { clase: 'etiqueta' }, 'Oculto'))),
       el('span', { clase: 'producto-accion' }, ojo, aviso));
@@ -106,7 +158,7 @@
     const colores = [];
     for (const v of vs) if (v.color && !colores.some(c => c.nombre === v.color)) colores.push({ nombre: v.color, hex: v.color_hex || hexDe(v.color) });
     ed = {
-      id: p ? p.id : null, actualizado: p ? p.actualizado : null, guiaIni: (p && p.guia_id) || null,
+      id: p ? p.id : null, actualizado: p ? p.actualizado : null, guiaIni: (p && p.guia_id) || null, genero: (p && p.genero) || '', generoIni: (p && p.genero) || '',
       tallas: [...new Set(vs.map(v => v.talla).filter(Boolean))], colores,
       celdas: new Map(vs.map(v => [llave(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia, apartado: v.apartado, precio: v.precio === null ? '' : String(v.precio) }])),
       fotos: p ? p.fotos.map(f => ({ ...f, color: colores.some(c => c.nombre === f.color) ? f.color : '', colorIni: f.color, ordenIni: f.orden })) : [], borradas: []
@@ -124,11 +176,18 @@
     pintarSelectCat(p ? p.categoria_id : null);
     $('p-guia').replaceChildren(el('option', { value: '' }, guias.length ? 'Sin guía' : 'Todavía no tienes guías'), ...guias.map(g => el('option', { value: g.id }, g.nombre)));
     $('p-guia').value = ed.guiaIni || '';
+    $('filaGenero').hidden = !conGenero;
+    pintarGenero();
     pintarVariantes();
     pintarFotos();
     contarDesc();
     sucio = false;
     return true;
+  }
+
+  // Se escoge uno; tocarlo otra vez lo quita.
+  function pintarGenero() {
+    $('p-genero').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.value === ed.genero)));
   }
 
   function contarDesc() {
@@ -375,6 +434,10 @@
       try { await sesion.api('/rest/v1/productos?id=eq.' + ed.id, { metodo: 'PATCH', datos: { guia_id: guia } }); ed.guiaIni = guia; }
       catch (e) { throw new ErrorApi('El producto se guardó, pero faltó la guía de tallas: ' + e.message + ' Dale Guardar otra vez.'); }
     }
+    if (conGenero && ed.genero !== ed.generoIni) {
+      try { await sesion.api('/rest/v1/productos?id=eq.' + ed.id, { metodo: 'PATCH', datos: { genero: ed.genero } }); ed.generoIni = ed.genero; }
+      catch (e) { throw new ErrorApi('El producto se guardó, pero faltó para quién es: ' + e.message + ' Dale Guardar otra vez.'); }
+    }
     try { await guardarFotos(); }
     catch (e) { throw new ErrorApi('El producto se guardó, pero faltan fotos: ' + e.message + ' Dale Guardar otra vez.'); }
     sucio = false;
@@ -410,6 +473,15 @@
   function eventos() {
     $('buscar').addEventListener('input', ev => { buscando = ev.target.value; pintarLista(); });
     $('filtroCat').addEventListener('change', pintarLista);
+    $('filtroGenero').addEventListener('change', pintarLista);
+    $('verMarcar').addEventListener('click', () => marcar(true));
+    $('irSinMarcar').addEventListener('click', () => marcar(true, 'sin'));
+    $('listoMarcar').addEventListener('click', () => marcar(false, ''));
+    $('opcionesMarcar').replaceChildren(...[...GENEROS, ['', 'Quitar marca']].map(([g, n]) => {
+      const b = el('button', { type: 'button', clase: 'chico', onclick: () => conBoton(b, $('errorMarcar'), () => aplicarGenero(g)).finally(() => { if (!$('errorMarcar').textContent) pintarLista(); }) }, n);
+      return b;
+    }));
+    $('p-genero').replaceChildren(...GENEROS.map(([g, n]) => el('button', { type: 'button', clase: 'tab', value: g, onclick: () => { ed.genero = ed.genero === g ? '' : g; cambio(); pintarGenero(); } }, n)));
     $('fCat').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('btnCat'), $('errorCat'), async () => { await guardarCat($('c-nombre').value); $('c-nombre').value = ''; pintarCats(); }); });
 
     $('fProducto').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardar'), $('errorEditor'), async () => {
@@ -442,7 +514,7 @@
     iniciar(s, t) { sesion = s; tienda = t; if (!listo) { eventos(); listo = true; } },
     // Antes de salir del editor con cambios sin guardar.
     puedeSalir() { if (sucio && !confirm('Tienes cambios sin guardar. ¿Salir sin guardar?')) return false; sucio = false; return true; },
-    async verLista() { await cargar(); pintarLista(); },
+    async verLista() { marcando = false; await cargar(); pintarLista(); },
     async verCategorias() { await cargar(); pintarCats(); },
     async verEditor(id) { await cargar(); return abrirEditor(id); }
   };

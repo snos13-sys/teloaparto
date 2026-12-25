@@ -31,6 +31,23 @@
 
   let t = null, carrito = [], prod = null, sel = {}, cat = '', intento = null, desplazado = 0, avisos = [], foto = 0, destino = null;
 
+  // ------------------------------------------------------------ para quién es
+  // Va en la liga (#mujer), para que la tienda pueda compartir esa sección.
+  const GENEROS = { mujer: 'Mujer', hombre: 'Hombre', unisex: 'Unisex', nina: 'Niña', nino: 'Niño' };
+  const PALABRAS = { mujer: 'mujer', mujeres: 'mujer', dama: 'mujer', damas: 'mujer', hombre: 'hombre', hombres: 'hombre', caballero: 'hombre', caballeros: 'hombre', unisex: 'unisex', nina: 'nina', ninas: 'nina', nino: 'nino', ninos: 'nino' };
+  let para = '', enCat = false;
+  const casa = () => '#' + para;
+  // Unisex sale también en Mujer y en Hombre. Lo que no está marcado solo sale en Todo.
+  const cumple = (p, g) => !g || p.genero === g || (p.genero === 'unisex' && (g === 'mujer' || g === 'hombre'));
+  const generosHay = () => { const r = Object.keys(GENEROS).filter(g => t.productos.some(p => cumple(p, g))); return r.length > 1 ? r : []; };
+  // "playera de hombre" = playera + Hombre. Solo si la búsqueda trae una de esas palabras.
+  function leerBusqueda(q) {
+    const ps = q.split(/\s+/).filter(Boolean), gs = [...new Set(ps.map(x => PALABRAS[x]).filter(Boolean))];
+    if (gs.length !== 1 || !t.productos.some(p => p.genero)) return { g: '', resto: q };
+    const resto = ps.filter((x, i) => !PALABRAS[x] && !(['de', 'para'].includes(x) && PALABRAS[ps[i + 1]])).join(' ');
+    return { g: gs[0], resto };
+  }
+
   // ------------------------------------------------------------ carga
   async function cargar() {
     t = await publico('tienda_publica', { p_slug: slug });
@@ -121,7 +138,8 @@
   // ------------------------------------------------------------ catálogo
   function pintarFiltros() {
     const boton = (id, nombre, clase) => el('button', { type: 'button', clase, 'aria-pressed': String(cat === id), onclick: () => elegirCat(id) }, nombre);
-    const todas = clase => (t.categorias.length ? [boton('', 'Todo', clase), ...t.categorias.map(c => boton(c.id, c.nombre, clase))] : []);
+    const suyos = t.productos.filter(p => cumple(p, para)), conAlgo = t.categorias.filter(c => suyos.some(p => p.categoria_id === c.id));
+    const todas = clase => (conAlgo.length ? [boton('', 'Todo', clase), ...conAlgo.map(c => boton(c.id, c.nombre, clase))] : []);
     $('cats').replaceChildren(...todas('chip'));
     $('menu').replaceChildren(...todas('liga'));
     $('circulos').replaceChildren(...t.categorias.map(c => {
@@ -129,7 +147,7 @@
       return el('button', { type: 'button', onclick: () => elegirCat(c.id) },
         p ? el('img', { src: urlFoto(p.fotos[0].mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'inicial', 'aria-hidden': 'true' }, c.nombre[0]), el('span', {}, c.nombre));
     }));
-    const opciones = campo => [...new Set(t.productos.flatMap(p => p.variantes.filter(v => v.hay > 0).map(v => v[campo])).filter(Boolean))];
+    const opciones = campo => [...new Set(suyos.flatMap(p => p.variantes.filter(v => v.hay > 0).map(v => v[campo])).filter(Boolean))];
     const llenar = (id, titulo, valores) => {
       const antes = $(id).value;
       $(id).replaceChildren(el('option', { value: '' }, titulo), ...valores.map(v => el('option', { value: v }, v)));
@@ -139,6 +157,25 @@
     llenar('fTalla', 'Todas las tallas', opciones('talla').sort((a, b) => ordenTalla(a) - ordenTalla(b) || a.localeCompare(b, 'es', { numeric: true })));
     llenar('fColor', 'Todos los colores', opciones('color').sort((a, b) => a.localeCompare(b, 'es')));
   }
+  function pintarGeneros() {
+    const hay = generosHay();
+    $('generos').replaceChildren(...(hay.length ? ['', ...hay] : []).map(g => el('button', { type: 'button', clase: 'chip', value: g, onclick: () => elegirPara(g) }, GENEROS[g] || 'Todo')));
+  }
+  function elegirPara(g) {
+    // Si lo escribió en el buscador, manda el botón que acaba de tocar.
+    const q = $('q').value, b = leerBusqueda(limpio(q.trim()));
+    if (b.g) $('q').value = b.resto;
+    cambiarPara(g);
+    irCatalogo();
+  }
+  function cambiarPara(g) {
+    para = g;
+    if (cat && !t.productos.some(p => p.categoria_id === cat && cumple(p, para))) cat = '';
+    pintarFiltros();
+    for (const a of volver) a.href = casa();
+  }
+  const volver = [...document.querySelectorAll('a[href="#"]:not(#inicio)')];
+
   const TALLAS = ['xxch', 'xch', 'xs', 'ch', 's', 'm', 'g', 'l', 'xg', 'xl', 'xxg', 'xxl', '2xl', '3xl'];
   const ordenTalla = x => { const i = TALLAS.indexOf(x.toLowerCase()); return i < 0 ? 99 : i; };
 
@@ -184,22 +221,27 @@
   }
   function irCatalogo() {
     desplazado = 0;
-    if (actual === '#') { pintarCatalogo(); window.scrollTo(0, 0); } else location.hash = '#';
+    if (enCat && (location.hash || '#') === casa()) { pintarCatalogo(); window.scrollTo(0, 0); } else location.hash = casa();
   }
+  function verTodo() { para = ''; elegirCat(''); for (const a of volver) a.href = casa(); }
   function elegirCat(id) { cat = id; abrirBuscador(false); pintarFiltros(); irCatalogo(); }
 
   function pintarCatalogo() {
     const q = limpio($('q').value.trim()), ta = $('fTalla').value, co = $('fColor').value;
+    const b = leerBusqueda(q), activo = b.g || para;
+    const texto = p => limpio(p.nombre + ' ' + p.descripcion);
     const ver = t.productos.filter(p => (!cat || p.categoria_id === cat)
-      && (!q || limpio(p.nombre + ' ' + p.descripcion).includes(q))
+      && (b.g ? texto(p).includes(q) || (cumple(p, b.g) && texto(p).includes(b.resto)) : cumple(p, para) && texto(p).includes(q))
       && ((!ta && !co) || p.variantes.some(v => v.hay > 0 && (!ta || v.talla === ta) && (!co || v.color === co))));
     $('rejilla').replaceChildren(...ver.map(p => tarjeta(p, co)));
-    const inicio = !cat && !q;
+    const inicio = !cat && !q && !para;
+    for (const x of $('generos').children) x.setAttribute('aria-pressed', String(x.value === activo));
+    $('filaGeneros').hidden = !$('generos').children.length;
     pintarPortada(inicio);
     $('porCategoria').hidden = !inicio || t.categorias.length < 2;
     $('cats').hidden = inicio;
     $('verTodo').hidden = inicio;
-    $('tituloLista').textContent = q ? 'Resultados' : cat ? t.categorias.find(c => c.id === cat).nombre : 'Lo nuevo';
+    $('tituloLista').textContent = q ? 'Resultados' : [cat && t.categorias.find(c => c.id === cat).nombre, GENEROS[para]].filter(Boolean).join(' · ') || 'Lo nuevo';
     $('nada').hidden = ver.length > 0;
     $('nada').textContent = t.productos.length ? 'No encontramos nada con esos filtros.' : 'Todavía no hay productos en esta tienda.';
     $('filtrosTienda').hidden = !t.productos.length;
@@ -319,7 +361,10 @@
   // Primero los de su misma categoría; nunca lo agotado.
   function pintarOtros() {
     const hay = t.productos.filter(p => p !== prod && p.variantes.some(v => v.hay > 0)), igual = p => p.categoria_id === prod.categoria_id;
-    const otros = [...hay.filter(igual), ...hay.filter(p => !igual(p))].slice(0, 4);
+    // Los de otro género van al final: a quien ve algo de mujer no le sale primero algo de hombre.
+    const va = p => !prod.genero || !p.genero || cumple(p, prod.genero) || cumple(prod, p.genero);
+    const puntos = p => (va(p) ? 2 : 0) + (igual(p) ? 1 : 0);
+    const otros = hay.sort((a, b) => puntos(b) - puntos(a)).slice(0, 4);
     $('otros').hidden = !otros.length;
     $('rejillaOtros').replaceChildren(...otros.map(p => tarjeta(p, '')));
   }
@@ -454,8 +499,9 @@
     if (h === actual) return;
     if ($('guia').open) $('guia').close();
     if ($('visorFoto').open) $('visorFoto').close();
-    if (actual === '#') desplazado = window.scrollY;
-    actual = h;
+    if (enCat) desplazado = window.scrollY;
+    const veniaDeCat = enCat;
+    actual = h; enCat = false;
     const mio = ++turno;
     const [, que, id] = h.match(/^#(p|carrito|pedido)?(?:\/([\w-]+))?$/) || [];
     let vista = 'catalogo';
@@ -475,7 +521,13 @@
         if (r && r.slug === slug) { recordar(id, r); pintarPedido(r); vista = 'pedido'; }
       } catch (e) { if (mio === turno) falla(e); return; }
     }
-    if (vista === 'catalogo') { pintarCatalogo(); revisarAviso(); }
+    if (vista === 'catalogo') {
+      const g = GENEROS[h.slice(1)] ? h.slice(1) : '';
+      if (g !== para) cambiarPara(g);
+      if (veniaDeCat) desplazado = 0;
+      enCat = true;
+      pintarCatalogo(); revisarAviso();
+    }
     mostrar(vista);
     window.scrollTo(0, vista === 'catalogo' ? desplazado : 0);
   }
@@ -488,7 +540,7 @@
   }
   async function abrir() {
     mostrar('cargando');
-    try { if (await cargar()) { pintarFiltros(); await ruta(); } } catch (e) { falla(e); }
+    try { if (await cargar()) { pintarGeneros(); pintarFiltros(); await ruta(); } } catch (e) { falla(e); }
   }
 
   for (const id of ['fTalla', 'fColor']) $(id).addEventListener('input', pintarCatalogo);
@@ -496,10 +548,10 @@
   $('lupa').addEventListener('click', () => {
     const abre = $('buscador').hidden;
     abrirBuscador(abre);
-    if (abre) $('q').focus(); else if (actual === '#') pintarCatalogo();
+    if (abre) $('q').focus(); else if (enCat) pintarCatalogo();
   });
-  $('inicio').addEventListener('click', ev => { ev.preventDefault(); elegirCat(''); });
-  $('verTodo').addEventListener('click', () => elegirCat(''));
+  $('inicio').addEventListener('click', ev => { ev.preventDefault(); verTodo(); });
+  $('verTodo').addEventListener('click', verTodo);
   $('fAnt').addEventListener('click', () => irFoto(foto - 1));
   $('fSig').addEventListener('click', () => irFoto(foto + 1));
   $('ampliar').addEventListener('click', ampliar);

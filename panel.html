@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/panel.css?v=10">
+<link rel="stylesheet" href="css/panel.css?v=11">
 </head>
 <body>
 <main class="hoja panel">
@@ -104,9 +104,17 @@
   <div class="filtros" id="filtros">
     <input id="buscar" type="search" placeholder="Buscar producto" aria-label="Buscar producto">
     <select id="filtroCat" aria-label="Filtrar por categoría"></select>
+    <select id="filtroGenero" aria-label="Filtrar por para quién es" hidden></select>
   </div>
+  <div class="recuadro aviso-marcar" id="sinMarcar" hidden><span id="sinMarcarTexto"></span><button type="button" id="irSinMarcar">Marcarlos</button></div>
+  <button type="button" id="verMarcar" hidden>Marcar varios: mujer, hombre…</button>
   <ul class="productos" id="lista"></ul>
   <p class="recuadro" id="vacio" hidden></p>
+  <div class="fija" id="barraMarcar" hidden>
+    <p class="error" id="errorMarcar" role="alert"></p><p class="aviso-ok" id="okMarcar" role="status"></p>
+    <div class="cab-marcar"><b id="cuantosMarcar"></b><span><button type="button" class="chico" id="todosMarcar">Escoger todos</button><button type="button" class="chico" id="listoMarcar">Listo</button></span></div>
+    <div class="ops-marcar" id="opcionesMarcar" role="group" aria-label="¿Para quién son?"></div>
+  </div>
 </section>
 <section id="categorias" data-vista hidden>
   <a class="volver" href="#productos">‹ Productos</a>
@@ -156,6 +164,11 @@
     <label for="p-cat">Categoría</label>
     <div class="renglon"><select id="p-cat"></select><button type="button" id="verNuevaCat">Nueva</button></div>
     <div class="renglon" id="nuevaCat" hidden><input id="p-catNueva" maxlength="40" placeholder="Nombre de la categoría" aria-label="Nombre de la categoría nueva"><button type="button" id="masCat">Crear</button></div>
+    <div id="filaGenero" role="group" aria-labelledby="t-genero" hidden>
+      <p class="sub" id="t-genero">¿Para quién es? <small>(opcional)</small></p>
+      <div class="generos" id="p-genero"></div>
+      <p class="suave linea">Tu cliente puede filtrar por esto. Unisex sale en Mujer y en Hombre.</p>
+    </div>
     <label>Descripción <small>(opcional)</small> <textarea id="p-desc" rows="4" aria-describedby="cuentaDesc"></textarea></label>
     <p class="cuenta" id="cuentaDesc"></p>
 
@@ -188,7 +201,7 @@
 <script src="js/config.js"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/fotos.js"></script>
-<script src="js/productos.js?v=4"></script>
+<script src="js/productos.js?v=5"></script>
 <script src="js/medidas.js?v=2"></script>
 <script src="js/guias.js?v=2"></script>
 <script src="js/pedidos.js"></script>

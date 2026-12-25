@@ -74,7 +74,20 @@
 .fija .error:empty { display: none; }
 .fija .error { padding-bottom: 8px; }
 .fija .boton { margin-bottom: 8px; }
-@media (min-width: 560px) { .filtros { grid-template-columns: 1.5fr 1fr; } }
+@media (min-width: 560px) { .filtros { grid-template-columns: 1.5fr 1fr; } .filtros:has(#filtroGenero:not([hidden])) { grid-template-columns: 1.5fr 1fr 1fr; } }
+
+/* ¿Para quién es? */
+.generos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sub small { font-weight: 400; color: var(--suave); }
+.aviso-marcar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
+.aviso-marcar button { flex: none; }
+#verMarcar { margin: 4px 0 14px; }
+.escoger { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; margin: 0; font-weight: 400; cursor: pointer; }
+.escoger input { flex: none; width: 24px; min-height: 24px; height: 24px; margin: 0; accent-color: var(--marca); }
+#productos.marcando { padding-bottom: 210px; }
+.cab-marcar { align-items: center; justify-content: space-between; gap: 10px; }
+.cab-marcar span { flex: none; display: flex; gap: 8px; }
+.fija .ops-marcar { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
 /* Pedidos */
 .globo { margin-left: 6px; min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--marca); color: var(--sobre, #fff); font-size: .8rem; text-align: center; }

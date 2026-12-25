@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=Marcellus&amp;display=swap">
 <link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/tienda.css?v=5">
+<link rel="stylesheet" href="css/tienda.css?v=6">
 </head>
 <body>
 <p id="anuncio" hidden><b id="abiertoAhora" hidden>Abierto ahora</b> <span id="anuncioTexto"></span></p>
@@ -39,6 +39,7 @@
 <section id="catalogo" data-vista hidden>
   <div class="w"><a class="ultimo" id="ultimo" hidden></a></div>
   <div id="portada" hidden><div><h1 id="poTitulo"></h1><p id="poTexto"></p><a class="boton" id="poVer">Ver el producto</a></div><img id="poFoto" alt=""></div>
+  <div class="w" id="filaGeneros" hidden><div class="chips" id="generos" role="group" aria-label="Para quién es"></div></div>
   <div class="w bloque" id="porCategoria" hidden><h2>Compra por categoría</h2><div id="circulos"></div></div>
   <div class="w bloque">
     <div class="cab"><h2 id="tituloLista"></h2><button type="button" id="verTodo" hidden>Ver todo</button></div>
@@ -134,6 +135,6 @@
 <script src="js/api.js?v=3"></script>
 <script src="js/medidas.js?v=2"></script>
 <script src="js/zoom.js"></script>
-<script src="js/tienda.js?v=8"></script>
+<script src="js/tienda.js?v=9"></script>
 </body>
 </html>
