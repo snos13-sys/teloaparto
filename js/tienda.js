@@ -1,6 +1,6 @@
 // Página pública de una tienda: catálogo, producto, carrito y apartado. No pide cuenta.
 (function () {
-  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, medidas, SUPABASE_URL } = window.TLA;
+  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, medidas, zoom, SUPABASE_URL } = window.TLA;
   const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
   const urlFoto = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
@@ -83,7 +83,8 @@
 
   const buscarVar = id => { for (const p of t.productos) for (const v of p.variantes) if (v.id === id) return { p, v }; return null; };
   const nombreVar = v => [v.color, v.talla].filter(Boolean).join(', ');
-  const fotosDe = (p, c) => (c && p.fotos.some(f => f.color === c) ? [...p.fotos.filter(f => f.color === c), ...p.fotos.filter(f => !f.color)] : p.fotos);
+  // Las del color escogido y luego las generales. Si no hay ni unas ni otras, todas.
+  const fotosDe = (p, c) => { const fs = c ? [...p.fotos.filter(f => f.color === c), ...p.fotos.filter(f => !f.color)] : p.fotos; return fs.length ? fs : p.fotos; };
   const total = () => carrito.reduce((s, x) => s + Math.round(buscarVar(x.id).v.precio * 100) * x.n, 0) / 100;
   const cuantas = () => carrito.reduce((s, x) => s + x.n, 0);
 
@@ -206,9 +207,9 @@
     const colores = [...new Set(prod.variantes.map(v => v.color))], tallas = [...new Set(prod.variantes.map(v => v.talla))];
     const conHay = prod.variantes.filter(v => v.hay > 0);
     // Color escogido de entrada; la talla la elige el cliente, salvo que solo haya una.
-    const co = $('fColor').value;
+    const con = c => c && conHay.some(v => v.color === c), co = $('fColor').value, principal = prod.fotos[0] && prod.fotos[0].color;
     sel = {
-      color: conHay.some(v => v.color === co) ? co : (conHay[0] || prod.variantes[0]).color,
+      color: con(co) ? co : con(principal) ? principal : (conHay[0] || prod.variantes[0]).color,
       talla: tallas.length === 1 ? tallas[0] : null
     };
     $('pNombre').textContent = prod.nombre;
@@ -238,10 +239,14 @@
 
     $('gColores').hidden = !colores.some(Boolean);
     $('elColor').textContent = sel.color;
+    // Si hay fotos por color, cada opción es la miniatura de la prenda.
+    const conFoto = colores.some(c => c && prod.fotos.some(f => f.color === c));
+    $('oColores').classList.toggle('con-foto', conFoto);
     $('oColores').replaceChildren(...colores.filter(Boolean).map(c => {
-      const v = prod.variantes.find(x => x.color === c), punto = el('span', { clase: 'punto' });
-      punto.style.background = v.hex || '#bdbdbd';
-      return boton('color', c, c === sel.color, !prod.variantes.some(x => x.color === c && x.hay > 0), [punto, c]);
+      const v = prod.variantes.find(x => x.color === c), f = prod.fotos.find(x => x.color === c);
+      const punto = conFoto && f ? el('img', { src: urlFoto(f.mini), alt: '' }) : el('span', { clase: 'punto' });
+      if (!(conFoto && f)) punto.style.background = v.hex || '#bdbdbd';
+      return boton('color', c, c === sel.color, !prod.variantes.some(x => x.color === c && x.hay > 0), [punto, conFoto ? el('span', { clase: 'oculto-visual' }, c) : c]);
     }));
     $('gTallas').hidden = !tallas.some(Boolean);
     $('oTallas').replaceChildren(...tallas.filter(Boolean).map(x => {
@@ -263,6 +268,8 @@
     $('galeria').replaceChildren(...(fs.length ? fs.map((f, i) => el('img', { src: urlFoto(f.ruta), alt: prod.nombre + (sel.color ? ', ' + sel.color : '') + ', foto ' + (i + 1), loading: i ? 'lazy' : 'eager' }))
       : [el('span', { clase: 'inicial', 'aria-hidden': 'true' }, prod.nombre[0])]));
     $('minis').replaceChildren(...(varias ? fs.map((f, i) => el('button', { type: 'button', 'aria-label': 'Ver foto ' + (i + 1), onclick: () => irFoto(i) }, el('img', { src: urlFoto(f.mini), alt: '' }))) : []));
+    $('ampliar').hidden = !fs.length;
+    zoom.esconder();
     $('minis').hidden = $('fAnt').hidden = $('fSig').hidden = !varias;
     $('galeria').scrollLeft = 0;
     $('galeria').tabIndex = varias ? 0 : -1;
@@ -276,6 +283,11 @@
     destino = Math.round(g.scrollLeft / g.clientWidth) === foto ? null : foto;
     g.scrollTo({ left: foto * g.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     marcarFoto();
+  }
+
+  function ampliar() {
+    const fs = fotosDe(prod, sel.color);
+    if (fs.length) zoom.abrir(fs.map(f => urlFoto(f.ruta)), foto, i => { if (i !== foto && $('galeria').children[i]) irFoto(i); });
   }
 
   // Primero los de su misma categoría; nunca lo agotado.
@@ -413,6 +425,7 @@
     const h = location.hash || '#';
     if (h === actual) return;
     if ($('guia').open) $('guia').close();
+    if ($('visorFoto').open) $('visorFoto').close();
     if (actual === '#') desplazado = window.scrollY;
     actual = h;
     const mio = ++turno;
@@ -461,7 +474,11 @@
   $('verTodo').addEventListener('click', () => elegirCat(''));
   $('fAnt').addEventListener('click', () => irFoto(foto - 1));
   $('fSig').addEventListener('click', () => irFoto(foto + 1));
+  $('ampliar').addEventListener('click', ampliar);
+  $('galeria').addEventListener('click', ampliar);
+  $('galeria').addEventListener('pointermove', ev => zoom.mover(ev, ev.target.tagName === 'IMG' ? ev.target : null));
   $('galeria').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); ampliar(); return; }
     if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
     ev.preventDefault(); irFoto(foto + (ev.key === 'ArrowRight' ? 1 : -1));
   });

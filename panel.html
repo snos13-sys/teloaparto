@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/panel.css?v=3">
+<link rel="stylesheet" href="css/panel.css?v=4">
 </head>
 <body>
 <main class="hoja panel">
@@ -142,12 +142,8 @@
     <label for="p-cat">Categoría</label>
     <div class="renglon"><select id="p-cat"></select><button type="button" id="verNuevaCat">Nueva</button></div>
     <div class="renglon" id="nuevaCat" hidden><input id="p-catNueva" maxlength="40" placeholder="Nombre de la categoría" aria-label="Nombre de la categoría nueva"><button type="button" id="masCat">Crear</button></div>
-    <label>Descripción <small>(opcional)</small> <textarea id="p-desc" rows="3" maxlength="1000"></textarea></label>
-
-    <h2>Fotos <small id="cuentaFotos"></small></h2>
-    <ul class="fotos" id="fotos"></ul>
-    <label class="boton subir" id="subir"><span id="subirTexto">Agregar fotos</span><input id="archivo" type="file" accept="image/*" multiple></label>
-    <p class="error-chico" id="errorFotos" role="alert"></p>
+    <label>Descripción <small>(opcional)</small> <textarea id="p-desc" rows="4" aria-describedby="cuentaDesc"></textarea></label>
+    <p class="cuenta" id="cuentaDesc"></p>
 
     <h2>Tallas y colores</h2>
     <p class="suave linea">Si no manejas tallas o colores, déjalo vacío. Puedes escribir varias con comas: CH, M, G.</p>
@@ -159,6 +155,11 @@
     <div class="renglon"><input id="p-color" autocomplete="off" placeholder="Rojo, Azul marino"><button type="button" id="masColor">Agregar</button></div>
 
     <label id="filaGuia">Guía de tallas <select id="p-guia"></select></label>
+
+    <h2>Fotos <small id="cuentaFotos"></small></h2>
+    <p class="suave linea" id="ayudaFotos"></p>
+    <div id="fotos"></div>
+    <p class="error-chico" id="errorFotos" role="alert"></p>
 
     <h2>Existencias</h2>
     <label class="casilla" id="filaOtroPrecio"><input type="checkbox" id="p-otroPrecio"> Alguna talla o color cuesta distinto</label>
@@ -173,7 +174,7 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/fotos.js"></script>
-<script src="js/productos.js?v=3"></script>
+<script src="js/productos.js?v=4"></script>
 <script src="js/medidas.js"></script>
 <script src="js/guias.js"></script>
 <script src="js/pedidos.js"></script>

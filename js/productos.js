@@ -109,7 +109,7 @@
       id: p ? p.id : null, actualizado: p ? p.actualizado : null, guiaIni: (p && p.guia_id) || null,
       tallas: [...new Set(vs.map(v => v.talla).filter(Boolean))], colores,
       celdas: new Map(vs.map(v => [llave(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia, apartado: v.apartado, precio: v.precio === null ? '' : String(v.precio) }])),
-      fotos: p ? p.fotos.map(f => ({ ...f, colorIni: f.color, ordenIni: f.orden })) : [], borradas: []
+      fotos: p ? p.fotos.map(f => ({ ...f, color: colores.some(c => c.nombre === f.color) ? f.color : '', colorIni: f.color, ordenIni: f.orden })) : [], borradas: []
     };
     $('tituloEditor').textContent = p ? 'Editar producto' : 'Nuevo producto';
     $('p-nombre').value = p ? p.nombre : '';
@@ -126,8 +126,15 @@
     $('p-guia').value = ed.guiaIni || '';
     pintarVariantes();
     pintarFotos();
+    contarDesc();
     sucio = false;
     return true;
+  }
+
+  function contarDesc() {
+    const n = $('p-desc').value.trim().length, t = topeDesc();
+    $('cuentaDesc').textContent = n.toLocaleString('es-MX') + ' de ' + t.toLocaleString('es-MX') + ' letras';
+    $('cuentaDesc').classList.toggle('pasado', n > t);
   }
 
   function pintarSelectCat(valor) {
@@ -211,38 +218,76 @@
   const srcFoto = f => f.url || urlFoto(f.ruta_mini);
   function soltarFotos() { if (ed) for (const f of ed.fotos) if (f.url) URL.revokeObjectURL(f.url); }
 
+  // Un grupo por color y al final las generales. Sin colores, un solo grupo.
+  // Mientras la base no tenga el SQL 09, el límite sigue siendo por producto.
+  const porColor = () => 'fotos_tope' in tienda;
+  const topeDesc = () => (porColor() ? 2000 : 1000);
+  const nombreGrupo = c => c || (ed.colores.length ? 'Generales' : '');
+  const delGrupo = c => ed.fotos.filter(f => f.color === c);
+  // Cuántas caben todavía en un color, contando el tope de la tienda.
+  function caben(color) {
+    if (!porColor()) return tienda.max_fotos - ed.fotos.length;
+    return Math.min(tienda.max_fotos - delGrupo(color).length, tienda.fotos_tope - enTienda());
+  }
+  const enTienda = () => lista.reduce((s, p) => s + (p.id === ed.id ? 0 : p.fotos.length), 0) + ed.fotos.length;
+
   function pintarFotos() {
-    $('fotos').replaceChildren(...ed.fotos.map((f, i) => el('li', {},
-      el('img', { src: srcFoto(f), alt: 'Foto ' + (i + 1) }),
-      i === 0 ? el('span', { clase: 'portada-foto' }, 'Principal') : null,
-      ed.colores.length ? el('select', { 'aria-label': 'Color de la foto ' + (i + 1), onchange: ev => { f.color = ev.target.value; cambio(); } },
-        el('option', { value: '' }, 'General'), ...ed.colores.map(c => el('option', { value: c.nombre, selected: c.nombre === f.color }, c.nombre))) : null,
-      el('span', { clase: 'foto-botones' },
-        i ? el('button', { type: 'button', clase: 'chico', onclick: () => { ed.fotos.splice(i, 1); ed.fotos.unshift(f); cambio(); pintarFotos(); } }, 'Hacer principal') : null,
-        el('button', { type: 'button', clase: 'chico peligro', onclick: () => {
-          ed.fotos.splice(i, 1);
-          if (f.id) ed.borradas.push(f); else URL.revokeObjectURL(f.url);
-          cambio(); pintarFotos();
-        } }, 'Quitar')))));
-    $('cuentaFotos').textContent = ed.fotos.length + ' de ' + tienda.max_fotos;
-    $('subir').hidden = ed.fotos.length >= tienda.max_fotos;
+    const grupos = [...ed.colores.map(c => c.nombre), ''];
+    $('fotos').replaceChildren(...grupos.map(c => {
+      const fs = delGrupo(c), libres = caben(c), nombre = nombreGrupo(c);
+      const archivo = el('input', { type: 'file', accept: 'image/*', multiple: true, disabled: ed.preparando, 'aria-label': 'Agregar fotos' + (nombre ? ', ' + nombre : ''),
+        onchange: ev => { const a = [...ev.target.files]; ev.target.value = ''; if (a.length) elegirFotos(a, c); } });
+      return el('div', { clase: 'grupo-fotos' },
+        nombre ? el('h3', {}, nombre, porColor() ? el('small', {}, ' ' + fs.length + ' de ' + tienda.max_fotos) : null) : null,
+        fs.length ? el('ul', { clase: 'fotos' }, ...fs.map((f, i) => tarjetaFoto(f, i, fs[0]))) : null,
+        libres > 0 ? el('label', { clase: 'boton subir' }, el('span', {}, ed.preparando ? 'Preparando…' : 'Agregar fotos'), archivo) : null);
+    }));
+    $('cuentaFotos').textContent = !porColor() ? ed.fotos.length + ' de ' + tienda.max_fotos : ed.colores.length ? '' : ed.fotos.length + ' de ' + tienda.max_fotos;
+    $('ayudaFotos').textContent = (ed.colores.length ? 'Al escoger un color, tu cliente ve las fotos de ese color y luego las generales.' : 'Si tu producto viene en varios colores, agrégalos arriba para subir fotos de cada uno.')
+      + (porColor() ? ' Tu tienda lleva ' + enTienda() + ' de ' + tienda.fotos_tope + ' fotos.' : '');
   }
 
-  async function elegirFotos(archivos) {
-    const mio = ed, aviso = $('errorFotos');
+  function tarjetaFoto(f, i, primera) {
+    const antesDe = x => { ed.fotos.splice(ed.fotos.indexOf(f), 1); ed.fotos.splice(x ? ed.fotos.indexOf(x) : 0, 0, f); cambio(); pintarFotos(); };
+    const principal = f === ed.fotos[0];
+    return el('li', {},
+      el('img', { src: srcFoto(f), alt: 'Foto ' + (i + 1) + (f.color ? ', ' + f.color : '') }),
+      principal ? el('span', { clase: 'portada-foto' }, 'Principal') : null,
+      ed.colores.length ? el('select', { 'aria-label': 'Color de la foto', onchange: ev => {
+        const a = ev.target.value;
+        $('errorFotos').textContent = '';
+        if (porColor() && delGrupo(a).length >= tienda.max_fotos) { ev.target.value = f.color; $('errorFotos').textContent = nombreGrupo(a) + ' ya tiene ' + tienda.max_fotos + ' fotos.'; return; }
+        f.color = a; cambio(); pintarFotos();
+      } }, ...ed.colores.map(c => el('option', { value: c.nombre, selected: c.nombre === f.color }, c.nombre)), el('option', { value: '', selected: !f.color }, 'General')) : null,
+      el('span', { clase: 'foto-botones' },
+        i ? el('button', { type: 'button', clase: 'chico', onclick: () => antesDe(primera) }, 'Poner primero')
+          : principal ? null : el('button', { type: 'button', clase: 'chico', onclick: () => antesDe(null) }, 'Hacer principal'),
+        el('button', { type: 'button', clase: 'chico peligro', onclick: () => {
+          ed.fotos.splice(ed.fotos.indexOf(f), 1);
+          if (f.id) ed.borradas.push(f); else URL.revokeObjectURL(f.url);
+          cambio(); pintarFotos();
+        } }, 'Quitar')));
+  }
+
+  async function elegirFotos(archivos, color) {
+    const mio = ed, aviso = $('errorFotos'), n = Math.max(0, caben(color)), problemas = [];
     aviso.textContent = '';
-    const caben = tienda.max_fotos - ed.fotos.length;
-    const problemas = archivos.length > caben ? ['Solo caben ' + caben + ' fotos más.'] : [];
-    $('archivo').disabled = true;
-    $('subirTexto').textContent = 'Preparando…';
-    for (const a of archivos.slice(0, caben)) {
+    if (archivos.length > n) problemas.push(n === 1 ? 'Solo cabe 1 foto más.' : 'Solo caben ' + n + ' fotos más.');
+    ed.preparando = true;
+    pintarFotos();
+    for (const a of archivos.slice(0, n)) {
       try {
         const r = await comprimir(a);
         if (ed !== mio) return;           // se fue a otro producto mientras tanto
-        ed.fotos.push({ color: '', grande: r.grande, mini: r.mini, url: URL.createObjectURL(r.mini) });
+        // Si mientras quitó ese color, la foto queda en las generales.
+        const c = ed.colores.some(x => x.nombre === color) ? color : '';
+        ed.fotos.push({ color: c, grande: r.grande, mini: r.mini, url: URL.createObjectURL(r.mini) });
         cambio(); pintarFotos();
       } catch (e) { problemas.push(e.message); }
     }
+    if (ed !== mio) return;
+    ed.preparando = false;
+    pintarFotos();
     aviso.textContent = problemas.join(' ');
   }
 
@@ -253,14 +298,17 @@
       ed.borradas = [];
       await borrarArchivos(rutas);
     }
+    // Primero se acomodan las que ya estaban y luego suben las nuevas, para que quepan en su color.
     for (const [i, f] of ed.fotos.entries()) {
-      if (f.id) {
-        if (f.color !== f.colorIni || i !== f.ordenIni) {
-          await sesion.api('/rest/v1/fotos?id=eq.' + f.id, { metodo: 'PATCH', datos: { color: f.color, orden: i } });
-          f.colorIni = f.color; f.ordenIni = i;
-        }
-        continue;
-      }
+      if (!f.id || (f.color === f.colorIni && i === f.ordenIni)) continue;
+      await sesion.api('/rest/v1/fotos?id=eq.' + f.id, { metodo: 'PATCH', datos: { color: f.color, orden: i } });
+      f.colorIni = f.color; f.ordenIni = i;
+    }
+    const nuevas = ed.fotos.filter(f => !f.id).length;
+    let van = 0;
+    for (const [i, f] of ed.fotos.entries()) {
+      if (f.id) continue;
+      $('guardar').textContent = 'Subiendo foto ' + ++van + ' de ' + nuevas + '…';
       const nom = tienda.id + '/' + ed.id + '/' + crypto.randomUUID();
       const ext = b => (b.type === 'image/webp' ? '.webp' : '.jpg');
       const ruta = nom + ext(f.grande), mini = nom + '-mini' + ext(f.mini);
@@ -300,6 +348,13 @@
       (campos.find(c => !c.value) || campos[0]).focus();
       throw new ErrorApi('Agregamos las tallas o colores que dejaste escritos. Revisa cuántas piezas hay de cada uno y vuelve a guardar.');
     }
+    const desc = $('p-desc').value.trim();
+    if (desc.length > topeDesc()) fallo('La descripción lleva ' + desc.length.toLocaleString('es-MX') + ' letras y el máximo es ' + topeDesc().toLocaleString('es-MX') + '.', 'p-desc');
+    if (ed.preparando) fallo('Espera a que terminen de prepararse las fotos.');
+    if (porColor()) for (const c of ['', ...ed.colores.map(x => x.nombre)]) {
+      const n = delGrupo(c).length;
+      if (n > tienda.max_fotos) fallo((nombreGrupo(c) || 'Este producto') + ' tiene ' + n + ' fotos y el máximo es ' + tienda.max_fotos + '. Quita algunas' + (ed.colores.length ? ' o cámbialas de color.' : '.'));
+    }
     const conPrecio = $('p-otroPrecio').checked && !$('filaOtroPrecio').hidden;
     const variantes = combinaciones().map(v => {
       const d = celda(v.talla, v.color), n = [v.color, v.talla].filter(Boolean).join(' · ') || nombre;
@@ -310,7 +365,7 @@
       return { talla: v.talla, color: v.color, color_hex: v.hex, precio: pr, existencia: Number(ex), antes: d.antes };
     });
     const r = await guardarEnBase({
-      id: ed.id, actualizado: ed.actualizado, nombre, descripcion: $('p-desc').value.trim(), precio,
+      id: ed.id, actualizado: ed.actualizado, nombre, descripcion: desc, precio,
       categoria_id: Number($('p-cat').value) || null, visible: $('p-visible').checked, variantes });
     // Ya quedó guardado: si falla una foto, al reintentar solo sigue con lo que falta.
     ed.id = r.id; ed.actualizado = r.actualizado;
@@ -363,6 +418,7 @@
       try { await guardar(); } finally { $('guardar').textContent = 'Guardar producto'; }
     }); });
     for (const id of ['p-nombre', 'p-desc', 'p-precio', 'p-cat', 'p-guia', 'p-visible']) $(id).addEventListener('input', cambio);
+    $('p-desc').addEventListener('input', contarDesc);
     $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); });
     const conEnter = (id, f) => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });
     $('masTalla').addEventListener('click', masTalla); conEnter('p-talla', masTalla);
@@ -370,12 +426,6 @@
     $('verNuevaCat').addEventListener('click', () => { $('nuevaCat').hidden = false; $('p-catNueva').focus(); });
     const cat = () => conBoton($('masCat'), $('errorEditor'), crearCat);
     $('masCat').addEventListener('click', cat); conEnter('p-catNueva', cat);
-    $('archivo').addEventListener('change', async ev => {
-      const archivos = [...ev.target.files];
-      ev.target.value = '';
-      try { await elegirFotos(archivos); }
-      finally { $('archivo').disabled = false; $('subirTexto').textContent = 'Agregar fotos'; }
-    });
     $('p-borrar').addEventListener('click', () => {
       if (!confirm('¿Borrar este producto y sus fotos? No se puede deshacer.')) return;
       conBoton($('p-borrar'), $('errorEditor'), async () => {
