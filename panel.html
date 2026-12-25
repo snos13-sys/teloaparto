@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/panel.css?v=6">
+<link rel="stylesheet" href="css/panel.css?v=7">
 </head>
 <body>
 <main class="hoja panel">
@@ -39,7 +39,7 @@
 </section>
 <section id="dentro" data-vista hidden>
   <h1>Mi tienda</h1>
-  <div class="recuadro"><span class="etiqueta" id="estado"></span><p id="texto"></p></div>
+  <div class="recuadro"><span class="etiqueta" id="estado"></span><p id="texto"></p><a class="boton reactivar" id="reactivar" target="_blank" rel="noopener" hidden>Escribir por WhatsApp</a></div>
   <dl>
     <div class="dato"><dt>Nombre</dt><dd id="dato-nombre"></dd><a class="cambiar" id="cambiarNombre" href="#ajustes/nombre">Cambiar<span class="oculto-visual"> el nombre</span></a></div>
     <div class="dato"><dt>Dirección</dt><dd><a id="direccion" target="_blank" rel="noopener"></a><small class="suave" id="direccionDesde"></small></dd><button type="button" class="cambiar" id="cambiarDir" aria-expanded="false" aria-controls="fDir">Cambiar<span class="oculto-visual"> la dirección</span></button></div>
@@ -193,6 +193,6 @@
 <script src="js/guias.js?v=2"></script>
 <script src="js/pedidos.js"></script>
 <script src="js/ajustes.js?v=3"></script>
-<script src="js/panel.js?v=4"></script>
+<script src="js/panel.js?v=5"></script>
 </body>
 </html>

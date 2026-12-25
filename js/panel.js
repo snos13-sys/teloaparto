@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, productos, pedidos, ajustes, guias } = window.TLA;
+  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   const ESTADOS = {
@@ -17,6 +17,8 @@
     $('estado').textContent = titulo;
     $('estado').dataset.estado = t.estado;
     $('texto').textContent = t.estado === 'rechazada' && t.motivo ? texto + ' Motivo: ' + t.motivo : texto;
+    $('reactivar').hidden = !(t.estado === 'suspendida' && WHATSAPP);
+    $('reactivar').href = ligaWa(WHATSAPP, 'Hola, mi tienda "' + t.nombre + '" (teloaparto.com.mx/' + t.slug + ') está suspendida y quiero reactivarla.');
     $('direccion').textContent = 'teloaparto.com.mx/' + t.slug;
     $('direccion').href = new URL(t.slug, location.href);
     $('dato-giro').textContent = t.giro;
