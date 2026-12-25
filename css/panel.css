@@ -53,6 +53,7 @@
 .fija > * { display: flex; width: 100%; max-width: 648px; margin: 0 auto; }
 .fija .error:empty { display: none; }
 .fija .error { padding-bottom: 8px; }
+.fija .boton { margin-bottom: 8px; }
 @media (min-width: 560px) { .filtros { grid-template-columns: 1.5fr 1fr; } }
 
 /* Pedidos */

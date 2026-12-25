@@ -1,19 +1,20 @@
 // Página pública de una tienda: catálogo, producto, carrito y apartado. No pide cuenta.
 (function () {
-  const { $, el, mostrar, conBoton, ErrorApi, publico, ligaWa, tema, SUPABASE_URL } = window.TLA;
+  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, SUPABASE_URL } = window.TLA;
   const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
   const urlFoto = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
   const piezas = n => n + (n === 1 ? ' pieza' : ' piezas');
   const limpio = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const MAX = 20;
+  const mostrar = id => { window.TLA.mostrar(id); document.body.dataset.pantalla = id; };
 
   // Si el navegador no deja guardar (modo privado), la página sigue funcionando sin recordar.
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin espacio o bloqueado */ } };
   const K = { carrito: 'tla_carrito_' + slug, pedidos: 'tla_pedidos_' + slug, yo: 'tla_cliente' };
 
-  let t = null, carrito = [], prod = null, sel = {}, cat = '', intento = null, desplazado = 0, avisos = [];
+  let t = null, carrito = [], prod = null, sel = {}, cat = '', intento = null, desplazado = 0, avisos = [], foto = 0, destino = null;
 
   // ------------------------------------------------------------ carga
   async function cargar() {
@@ -24,7 +25,15 @@
     tema(t.color);
     $('barraTienda').hidden = false;
     if (t.logo) { $('logo').src = urlFoto(t.logo); $('logo').hidden = false; }
-    $('irCarrito').hidden = t.estado !== 'abierta';
+    const abierta = t.estado === 'abierta', dias = t.dias === 1 ? '1 día' : t.dias + ' días';
+    for (const id of ['irCarrito', 'lupa', 'menu', 'anuncio', 'waTienda']) $(id).hidden = !abierta;
+    $('pieNombre').textContent = t.nombre;
+    $('pieTexto').textContent = abierta ? 'Pedidos y dudas por WhatsApp' : '';
+    if (abierta) {
+      $('anuncio').textContent = 'Aparta en línea y paga por WhatsApp. Tienes ' + dias + ' para confirmar.';
+      $('pPlazo').textContent = 'Te lo guardamos ' + dias + '.';
+      $('waTienda').href = ligaWa(t.whatsapp, 'Hola, vi tu tienda en línea y tengo una duda.');
+    }
     if (t.estado !== 'abierta') {
       $('avisoTitulo').textContent = t.estado === 'suspendida' ? 'Por ahora no recibimos pedidos' : 'Próximamente';
       $('avisoTexto').textContent = t.estado === 'suspendida' ? 'Esta tienda está en pausa. Vuelve a visitarla más adelante.' : 'Esta tienda abre pronto.';
@@ -66,8 +75,15 @@
 
   // ------------------------------------------------------------ catálogo
   function pintarFiltros() {
-    const boton = (id, nombre) => el('button', { type: 'button', clase: 'chip', 'aria-pressed': String(cat === id), onclick: () => { cat = id; pintarFiltros(); pintarCatalogo(); } }, nombre);
-    $('cats').replaceChildren(...(t.categorias.length ? [boton('', 'Todo'), ...t.categorias.map(c => boton(c.id, c.nombre))] : []));
+    const boton = (id, nombre, clase) => el('button', { type: 'button', clase, 'aria-pressed': String(cat === id), onclick: () => elegirCat(id) }, nombre);
+    const todas = clase => (t.categorias.length ? [boton('', 'Todo', clase), ...t.categorias.map(c => boton(c.id, c.nombre, clase))] : []);
+    $('cats').replaceChildren(...todas('chip'));
+    $('menu').replaceChildren(...todas('liga'));
+    $('circulos').replaceChildren(...t.categorias.map(c => {
+      const p = t.productos.find(x => x.categoria_id === c.id && x.fotos.length);
+      return el('button', { type: 'button', onclick: () => elegirCat(c.id) },
+        p ? el('img', { src: urlFoto(p.fotos[0].mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'inicial', 'aria-hidden': 'true' }, c.nombre[0]), el('span', {}, c.nombre));
+    }));
     const opciones = campo => [...new Set(t.productos.flatMap(p => p.variantes.filter(v => v.hay > 0).map(v => v[campo])).filter(Boolean))];
     const llenar = (id, titulo, valores) => {
       const antes = $(id).value;
@@ -81,21 +97,61 @@
   const TALLAS = ['xxch', 'xch', 'xs', 'ch', 's', 'm', 'g', 'l', 'xg', 'xl', 'xxg', 'xxl', '2xl', '3xl'];
   const ordenTalla = x => { const i = TALLAS.indexOf(x.toLowerCase()); return i < 0 ? 99 : i; };
 
+  function tarjeta(p, color) {
+    const libres = p.variantes.reduce((s, v) => s + Math.max(0, v.hay), 0), fs = fotosDe(p, color);
+    const precios = p.variantes.map(v => v.precio), min = Math.min(...precios);
+    const nuevos = Math.min(4, Math.ceil(t.productos.length / 4));      // vienen del más nuevo al más viejo
+    const sello = !libres ? 'Agotado' : libres <= 3 ? 'Últimas piezas' : t.productos.indexOf(p) < nuevos ? 'Nuevo' : '';
+    const tonos = [...new Map(p.variantes.filter(v => v.color).map(v => [v.color, v.hex || '#bdbdbd'])).values()].slice(0, 6);
+    return el('li', {}, el('a', { href: '#p/' + p.id, clase: libres ? '' : 'sin' },
+      el('span', { clase: 'marco' },
+        fs[0] ? el('img', { src: urlFoto(fs[0].mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'inicial', 'aria-hidden': 'true' }, p.nombre[0]),
+        fs[1] && conMouse ? el('img', { src: urlFoto(fs[1].mini), alt: '', loading: 'lazy', clase: 'segunda' }) : null,
+        sello ? el('span', { clase: 'sello' + (!libres ? ' no' : libres <= 3 ? ' pocas' : '') }, sello) : null),
+      el('span', { clase: 'nom' }, p.nombre),
+      el('b', {}, (Math.max(...precios) > min ? 'Desde ' : '') + pesos(min)),
+      tonos.length ? el('span', { clase: 'tonos', 'aria-hidden': 'true' }, ...tonos.map(h => { const i = el('i'); i.style.background = h; return i; })) : null));
+  }
+  const conMouse = matchMedia('(hover: hover)').matches;
+
+  // Portada: el producto más nuevo que tenga foto y existencia.
+  function pintarPortada(ver) {
+    const p = ver && t.productos.find(x => x.fotos.length && x.variantes.some(v => v.hay > 0));
+    $('portada').hidden = !p;
+    if (!p) return;
+    const tallas = [...new Set(p.variantes.filter(v => v.hay > 0).map(v => v.talla).filter(Boolean))];
+    const lista = tallas.length > 1 ? tallas.slice(0, -1).join(', ') + ' y ' + tallas[tallas.length - 1] : tallas[0];
+    const min = Math.min(...p.variantes.map(v => v.precio));
+    $('poTitulo').textContent = 'Recién llegó: ' + p.nombre;
+    $('poTexto').textContent = (p.variantes.some(v => v.precio > min) ? 'Desde ' : '') + pesos(min) + (lista ? (tallas.length > 1 ? '. Tallas ' : '. Talla ') + lista : '') + '.';
+    $('poVer').href = '#p/' + p.id;
+    const src = urlFoto(p.fotos[p.fotos.length - 1].ruta);
+    if ($('poFoto').src !== src) $('poFoto').src = src;
+  }
+
+  function abrirBuscador(abre) {
+    $('buscador').hidden = !abre;
+    $('lupa').setAttribute('aria-expanded', String(abre));
+    if (!abre) $('q').value = '';
+  }
+  function irCatalogo() {
+    desplazado = 0;
+    if (actual === '#') { pintarCatalogo(); window.scrollTo(0, 0); } else location.hash = '#';
+  }
+  function elegirCat(id) { cat = id; abrirBuscador(false); pintarFiltros(); irCatalogo(); }
+
   function pintarCatalogo() {
     const q = limpio($('q').value.trim()), ta = $('fTalla').value, co = $('fColor').value;
     const ver = t.productos.filter(p => (!cat || p.categoria_id === cat)
       && (!q || limpio(p.nombre + ' ' + p.descripcion).includes(q))
       && ((!ta && !co) || p.variantes.some(v => v.hay > 0 && (!ta || v.talla === ta) && (!co || v.color === co))));
-    $('rejilla').replaceChildren(...ver.map(p => {
-      const hay = p.variantes.some(v => v.hay > 0);
-      const f = fotosDe(p, co)[0];
-      const precios = p.variantes.map(v => v.precio), min = Math.min(...precios);
-      return el('li', {}, el('a', { href: '#p/' + p.id, clase: hay ? '' : 'sin' },
-        el('span', { clase: 'marco' }, f ? el('img', { src: urlFoto(f.mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'inicial', 'aria-hidden': 'true' }, p.nombre[0]),
-          hay ? null : el('span', { clase: 'sello' }, 'Agotado')),
-        el('span', { clase: 'nom' }, p.nombre),
-        el('b', {}, (Math.max(...precios) > min ? 'Desde ' : '') + pesos(min))));
-    }));
+    $('rejilla').replaceChildren(...ver.map(p => tarjeta(p, co)));
+    const inicio = !cat && !q;
+    pintarPortada(inicio);
+    $('porCategoria').hidden = !inicio || t.categorias.length < 2;
+    $('cats').hidden = inicio;
+    $('verTodo').hidden = inicio;
+    $('tituloLista').textContent = q ? 'Resultados' : cat ? t.categorias.find(c => c.id === cat).nombre : 'Lo nuevo';
     $('nada').hidden = ver.length > 0;
     $('nada').textContent = t.productos.length ? 'No encontramos nada con esos filtros.' : 'Todavía no hay productos en esta tienda.';
     $('filtrosTienda').hidden = !t.productos.length;
@@ -121,6 +177,7 @@
     $('pAviso').textContent = '';
     pintarOpciones(colores, tallas);
     pintarGaleria();
+    pintarOtros();
     return true;
   }
 
@@ -162,13 +219,31 @@
   const elegida = () => prod.variantes.find(v => v.color === sel.color && v.talla === sel.talla);
 
   function pintarGaleria() {
-    const fs = fotosDe(prod, sel.color);
+    const fs = fotosDe(prod, sel.color), varias = fs.length > 1;
     $('galeria').replaceChildren(...(fs.length ? fs.map((f, i) => el('img', { src: urlFoto(f.ruta), alt: prod.nombre + (sel.color ? ', ' + sel.color : '') + ', foto ' + (i + 1), loading: i ? 'lazy' : 'eager' }))
       : [el('span', { clase: 'inicial', 'aria-hidden': 'true' }, prod.nombre[0])]));
+    $('minis').replaceChildren(...(varias ? fs.map((f, i) => el('button', { type: 'button', 'aria-label': 'Ver foto ' + (i + 1), onclick: () => irFoto(i) }, el('img', { src: urlFoto(f.mini), alt: '' }))) : []));
+    $('minis').hidden = $('fAnt').hidden = $('fSig').hidden = !varias;
     $('galeria').scrollLeft = 0;
-    $('galeria').tabIndex = fs.length > 1 ? 0 : -1;
-    $('masFotos').hidden = fs.length < 2;
-    $('masFotos').textContent = fs.length + ' fotos, desliza para verlas';
+    $('galeria').tabIndex = varias ? 0 : -1;
+    foto = 0; destino = null;
+    marcarFoto();
+  }
+  function marcarFoto() { [...$('minis').children].forEach((b, i) => b.setAttribute('aria-current', String(i === foto))); }
+  function irFoto(i) {
+    const g = $('galeria'), n = g.children.length;
+    foto = (i + n) % n;
+    destino = Math.round(g.scrollLeft / g.clientWidth) === foto ? null : foto;
+    g.scrollTo({ left: foto * g.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    marcarFoto();
+  }
+
+  // Primero los de su misma categoría; nunca lo agotado.
+  function pintarOtros() {
+    const hay = t.productos.filter(p => p !== prod && p.variantes.some(v => v.hay > 0)), igual = p => p.categoria_id === prod.categoria_id;
+    const otros = [...hay.filter(igual), ...hay.filter(p => !igual(p))].slice(0, 4);
+    $('otros').hidden = !otros.length;
+    $('rejillaOtros').replaceChildren(...otros.map(p => tarjeta(p, '')));
   }
 
   function agregar() {
@@ -318,7 +393,27 @@
     try { if (await cargar()) { pintarFiltros(); await ruta(); } } catch (e) { falla(e); }
   }
 
-  for (const id of ['q', 'fTalla', 'fColor']) $(id).addEventListener('input', pintarCatalogo);
+  for (const id of ['fTalla', 'fColor']) $(id).addEventListener('input', pintarCatalogo);
+  $('q').addEventListener('input', () => { if (cat) { cat = ''; pintarFiltros(); } irCatalogo(); });
+  $('lupa').addEventListener('click', () => {
+    const abre = $('buscador').hidden;
+    abrirBuscador(abre);
+    if (abre) $('q').focus(); else if (actual === '#') pintarCatalogo();
+  });
+  $('inicio').addEventListener('click', ev => { ev.preventDefault(); elegirCat(''); });
+  $('verTodo').addEventListener('click', () => elegirCat(''));
+  $('fAnt').addEventListener('click', () => irFoto(foto - 1));
+  $('fSig').addEventListener('click', () => irFoto(foto + 1));
+  $('galeria').addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+    ev.preventDefault(); irFoto(foto + (ev.key === 'ArrowRight' ? 1 : -1));
+  });
+  for (const e of ['pointerdown', 'touchstart', 'wheel']) $('galeria').addEventListener(e, () => { destino = null; }, { passive: true });
+  $('galeria').addEventListener('scroll', () => {
+    const n = Math.round($('galeria').scrollLeft / $('galeria').clientWidth);
+    if (destino !== null) { if (n === destino) destino = null; return; }   // va en camino por una flecha o miniatura
+    if (n !== foto) { foto = n; marcarFoto(); }
+  });
   $('agregar').addEventListener('click', agregar);
   $('cEnvio').addEventListener('change', () => { $('filaDom').hidden = !$('cEnvio').checked; if ($('cEnvio').checked) $('cDom').focus(); });
   $('fPedido').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('apartar'), $('errorPedido'), apartar); });

@@ -116,7 +116,8 @@
     $('p-visible').checked = p ? p.visible : true;
     $('p-otroPrecio').checked = vs.some(v => v.precio !== null);
     $('p-borrar').hidden = !p;
-    $('nuevaCat').hidden = true;
+    $('nuevaCat').hidden = $('verApartados').hidden = true;
+    $('p-talla').value = $('p-color').value = '';
     $('errorEditor').textContent = $('errorFotos').textContent = '';
     pintarSelectCat(p ? p.categoria_id : null);
     pintarVariantes();
@@ -286,6 +287,15 @@
     if (!nombre) fallo('Escribe el nombre del producto.', 'p-nombre');
     if (!(precio > 0)) fallo('Escribe un precio mayor a cero.', 'p-precio');
     if (!$('nuevaCat').hidden && $('p-catNueva').value.trim()) await crearCat();
+    // Tallas o colores escritos sin darle Agregar: se agregan y se pide revisar las existencias.
+    const antes = JSON.stringify(combinaciones());
+    masTalla(); masColor();
+    if ($('errorEditor').textContent) throw new ErrorApi($('errorEditor').textContent);
+    if (JSON.stringify(combinaciones()) !== antes) {
+      const campos = [...$('existencias').querySelectorAll('input[inputmode=numeric]')];
+      (campos.find(c => !c.value) || campos[0]).focus();
+      throw new ErrorApi('Agregamos las tallas o colores que dejaste escritos. Revisa cuántas piezas hay de cada uno y vuelve a guardar.');
+    }
     const conPrecio = $('p-otroPrecio').checked && !$('filaOtroPrecio').hidden;
     const variantes = combinaciones().map(v => {
       const d = celda(v.talla, v.color), n = [v.color, v.talla].filter(Boolean).join(' · ') || nombre;
@@ -295,9 +305,9 @@
       if (pr !== null && !(pr > 0)) fallo('Revisa el precio de "' + n + '".');
       return { talla: v.talla, color: v.color, color_hex: v.hex, precio: pr, existencia: Number(ex), antes: d.antes };
     });
-    const r = await sesion.rpc('guardar_producto', { p: {
+    const r = await guardarEnBase({
       id: ed.id, actualizado: ed.actualizado, nombre, descripcion: $('p-desc').value.trim(), precio,
-      categoria_id: Number($('p-cat').value) || null, visible: $('p-visible').checked, variantes } });
+      categoria_id: Number($('p-cat').value) || null, visible: $('p-visible').checked, variantes });
     // Ya quedó guardado: si falla una foto, al reintentar solo sigue con lo que falta.
     ed.id = r.id; ed.actualizado = r.actualizado;
     for (const v of variantes) Object.assign(celda(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia });
@@ -307,6 +317,21 @@
     location.hash = '#productos';
   }
 
+  // La base no deja quitar algo con piezas apartadas: aquí se explica qué hacer.
+  async function guardarEnBase(p) {
+    try { return await sesion.rpc('guardar_producto', { p }); }
+    catch (e) {
+      const m = e instanceof ErrorApi && e.message.match(/^No puedes quitar "(.*)": tiene (\d+) apartadas/);
+      if (!m) throw e;
+      const n = Number(m[2]), suelta = m[1] === p.nombre;
+      $('verApartados').hidden = false;
+      throw new ErrorApi('Hay ' + n + (n === 1 ? ' pieza apartada ' : ' piezas apartadas ') + (suelta ? 'sin talla ni color' : 'de "' + m[1] + '"') +
+        '. Confirma o cancela ' + (n === 1 ? 'ese pedido' : 'esos pedidos') + ' y vuelve a guardar.');
+    }
+  }
+  const masTalla = () => agregar($('p-talla'), ed.tallas, 20, n => n);
+  const masColor = () => agregar($('p-color'), ed.colores, 30, n => ({ nombre: n, hex: hexDe(n) }));
+
   async function crearCat() {
     const id = await guardarCat($('p-catNueva').value);
     $('p-catNueva').value = '';
@@ -315,7 +340,7 @@
     cambio();
   }
 
-  const cambio = () => { sucio = true; $('errorEditor').textContent = ''; };
+  const cambio = () => { sucio = true; $('verApartados').hidden = true; $('errorEditor').textContent = ''; };
 
   // ------------------------------------------------------------ eventos
   function eventos() {
@@ -325,13 +350,12 @@
 
     $('fProducto').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardar'), $('errorEditor'), async () => {
       $('guardar').textContent = 'Guardando…';
+      $('verApartados').hidden = true;
       try { await guardar(); } finally { $('guardar').textContent = 'Guardar producto'; }
     }); });
     for (const id of ['p-nombre', 'p-desc', 'p-precio', 'p-cat', 'p-visible']) $(id).addEventListener('input', cambio);
     $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); });
     const conEnter = (id, f) => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });
-    const masTalla = () => agregar($('p-talla'), ed.tallas, 20, n => n);
-    const masColor = () => agregar($('p-color'), ed.colores, 30, n => ({ nombre: n, hex: hexDe(n) }));
     $('masTalla').addEventListener('click', masTalla); conEnter('p-talla', masTalla);
     $('masColor').addEventListener('click', masColor); conEnter('p-color', masColor);
     $('verNuevaCat').addEventListener('click', () => { $('nuevaCat').hidden = false; $('p-catNueva').focus(); });
