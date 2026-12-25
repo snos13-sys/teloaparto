@@ -203,9 +203,27 @@
     $('nada').hidden = ver.length > 0;
     $('nada').textContent = t.productos.length ? 'No encontramos nada con esos filtros.' : 'Todavía no hay productos en esta tienda.';
     $('filtrosTienda').hidden = !t.productos.length;
-    const ult = leer(K.pedidos, [])[0];
-    $('ultimo').hidden = !ult;
-    if (ult) { $('ultimo').href = '#pedido/' + ult.token; $('ultimo').textContent = 'Ver mi apartado #' + ult.numero; }
+  }
+
+  // ------------------------------------------------------------ aviso del apartado
+  // Junto a cada pedido se recuerda cómo iba, para enseñar el aviso sin esperar a la base.
+  const recordar = (token, r) => guardar(K.pedidos, leer(K.pedidos, []).map(x => x.token === token ? { ...x, estado: r ? r.estado : 'cancelado', vence: r && r.vence, pagado: r && r.pagado } : x));
+  function pintarAviso() {
+    const x = leer(K.pedidos, []).find(p => p.estado === 'confirmado' || (p.estado === 'por_confirmar' && new Date(p.vence) > new Date()));
+    $('ultimo').hidden = !x;
+    if (!x) return;
+    $('ultimo').href = '#pedido/' + x.token;
+    $('ultimo').textContent = 'Apartado #' + x.numero + ': ' + (x.estado === 'por_confirmar' ? 'tienes hasta el ' + cuando(x.vence, t.zona) : x.pagado ? 'confirmado y pagado' : 'confirmado, pagas al recibirlo');
+  }
+  // Uno vencido se vuelve a revisar, porque la tienda todavía lo puede confirmar.
+  async function revisarAviso() {
+    pintarAviso();
+    const k = K.pedidos, faltan = leer(k, []).filter(x => !['cancelado', 'entregado'].includes(x.estado)).slice(0, 3);
+    if (!faltan.length) return;
+    const rs = await Promise.all(faltan.map(x => publico('ver_pedido', { p_token: x.token }).catch(() => undefined)));
+    if (k !== K.pedidos) return;
+    rs.forEach((r, i) => { if (r !== undefined) recordar(faltan[i].token, r); });      // sin red se queda lo último que se supo
+    pintarAviso();
   }
 
   // ------------------------------------------------------------ producto
@@ -376,7 +394,7 @@
       throw e;
     }
     guardar(K.yo, { nombre, tel });
-    guardar(K.pedidos, [{ token: r.token, numero: r.numero, domicilio: datos.domicilio, nota: datos.nota }, ...leer(K.pedidos, [])].slice(0, 10));
+    guardar(K.pedidos, [{ token: r.token, numero: r.numero, domicilio: datos.domicilio, nota: datos.nota, estado: r.estado, vence: r.vence, pagado: r.pagado }, ...leer(K.pedidos, [])].slice(0, 10));
     carrito = []; intento = null; avisos = [];
     guardarCarrito();
     history.replaceState(null, '', '#pedido/' + r.token);
@@ -410,6 +428,7 @@
     $('eItems').replaceChildren(...r.items.map(i => el('li', {}, el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, nombreVar(i))), el('b', {}, pesos(i.precio * i.cantidad)))));
     $('eTotal').textContent = pesos(r.total);
     $('ePlazo').hidden = r.estado !== 'por_confirmar';
+    $('filaCopiar').hidden = ['cancelado', 'vencido', 'entregado'].includes(r.estado);
     $('eLimite').textContent = limite;
     const renglones = ['Hola' + (yo.nombre ? ', soy ' + yo.nombre : '') + '. ' + (r.estado === 'por_confirmar' ? 'Aparté' : 'Te escribo por') + ' el pedido #' + r.numero + ' en ' + r.tienda + ':',
       ...r.items.map(i => '• ' + i.cantidad + ' × ' + i.nombre + (nombreVar(i) ? ' (' + nombreVar(i) + ')' : '') + ': ' + pesos(i.precio * i.cantidad)),
@@ -453,10 +472,10 @@
       try {
         const r = await publico('ver_pedido', { p_token: id });
         if (mio !== turno) return;
-        if (r && r.slug === slug) { pintarPedido(r); vista = 'pedido'; }
+        if (r && r.slug === slug) { recordar(id, r); pintarPedido(r); vista = 'pedido'; }
       } catch (e) { if (mio === turno) falla(e); return; }
     }
-    if (vista === 'catalogo') pintarCatalogo();
+    if (vista === 'catalogo') { pintarCatalogo(); revisarAviso(); }
     mostrar(vista);
     window.scrollTo(0, vista === 'catalogo' ? desplazado : 0);
   }
