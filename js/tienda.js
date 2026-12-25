@@ -133,6 +133,8 @@
     $('nCarrito').textContent = n;
     $('nCarrito').hidden = !n;
     $('irCarrito').setAttribute('aria-label', 'Carrito, ' + piezas(n));
+    $('barraCarrito').hidden = !n;      // solo se ve en el catálogo (css)
+    $('bcTexto').textContent = n ? piezas(n) + ' · ' + pesos(total()) : '';
   }
 
   // ------------------------------------------------------------ catálogo
@@ -386,15 +388,32 @@
     $('guia').scrollTop = 0;
   }
 
+  // Aviso de "Agregado": no saca al cliente del producto y se quita solo.
+  let reloj = null, ultimoToque = 0;
+  function quitarAgregado() { clearTimeout(reloj); $('agregado').hidden = true; }
+  function esperarAgregado() { clearTimeout(reloj); reloj = setTimeout(quitarAgregado, 7000); }
+  function avisarAgregado(v, n) {
+    const f = fotosDe(prod, v.color)[0];
+    $('agFoto').hidden = !f;
+    if (f) $('agFoto').src = urlFoto(f.mini);
+    $('agregado').hidden = false;
+    $('agTexto').textContent = [prod.nombre, nombreVar(v)].filter(Boolean).join(', ') + (n > 1 ? '. Llevas ' + n + '.' : '');
+    esperarAgregado();
+  }
+
   function agregar() {
+    if (Date.now() - ultimoToque < 600) return;      // doble toque sin querer
+    quitarAgregado();
     const v = elegida();
     if (!v) { $('pAviso').textContent = 'Escoge una talla.'; $('gTallas').scrollIntoView({ block: 'center' }); return; }
     const x = carrito.find(c => c.id === v.id), ya = x ? x.n : 0;
     if (ya >= v.hay) { $('pAviso').textContent = 'Ya tienes en el carrito todo lo que hay disponible.'; return; }
     if (cuantas() >= MAX) { $('pAviso').textContent = 'Puedes apartar hasta ' + MAX + ' piezas por pedido.'; return; }
     if (x) x.n++; else carrito.push({ id: v.id, n: 1 });
+    ultimoToque = Date.now();
+    $('pAviso').textContent = '';
     guardarCarrito();
-    location.hash = '#carrito';
+    avisarAgregado(v, ya + 1);
   }
 
   // ------------------------------------------------------------ carrito
@@ -497,6 +516,7 @@
   async function ruta() {
     const h = location.hash || '#';
     if (h === actual) return;
+    quitarAgregado();
     if ($('guia').open) $('guia').close();
     if ($('visorFoto').open) $('visorFoto').close();
     if (enCat) desplazado = window.scrollY;
@@ -569,6 +589,9 @@
     if (n !== foto) { foto = n; marcarFoto(); }
   });
   $('agregar').addEventListener('click', agregar);
+  $('agSeguir').addEventListener('click', () => { location.hash = casa(); });
+  for (const e of ['pointerenter', 'focusin']) $('agregado').addEventListener(e, () => clearTimeout(reloj));
+  for (const e of ['pointerleave', 'focusout']) $('agregado').addEventListener(e, () => { if (!$('agregado').hidden) esperarAgregado(); });
   $('verGuia').addEventListener('click', abrirGuia);
   $('cerrarGuia').addEventListener('click', () => $('guia').close());
   $('guia').addEventListener('click', ev => { if (ev.target === $('guia')) $('guia').close(); });      // tocar afuera

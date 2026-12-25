@@ -145,6 +145,19 @@ legend { padding: 0; font-weight: 600; }
 /* Donde hay una barra fija abajo, el botón de WhatsApp estorba y el pie necesita espacio. */
 body[data-pantalla=carrito] #waTienda, body[data-pantalla=pedido] #waTienda { display: none; }
 body[data-pantalla=carrito] { padding-bottom: 130px; }
+/* Barra del carrito: solo en el catálogo. El botón de WhatsApp sube para no encimarse. */
+#barraCarrito { position: fixed; z-index: 2; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 460px; min-height: 54px; margin: 0 auto; justify-content: space-between; gap: 16px; box-shadow: 0 4px 18px #2a152859; }
+body:not([data-pantalla=catalogo]) #barraCarrito { display: none; }
+body[data-pantalla=catalogo]:has(#barraCarrito:not([hidden])) { padding-bottom: 84px; }
+body[data-pantalla=catalogo]:has(#barraCarrito:not([hidden])) #waTienda { bottom: calc(82px + env(safe-area-inset-bottom)); }
+/* Aviso de "Agregado al carrito" */
+#agregado { position: fixed; z-index: 4; top: 116px; right: max(16px, calc((100vw - 1240px) / 2)); width: 380px; max-width: calc(100vw - 32px); padding: 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff; box-shadow: 0 8px 30px #2a152840; }
+.ag-datos { display: flex; align-items: center; gap: 12px; }
+.ag-datos img { flex: none; width: 52px; height: 65px; object-fit: cover; border-radius: 6px; background: var(--panel); }
+.ag-datos p { margin: 0; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.ag-datos b, .ag-datos span { display: block; }
+.ag-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.ag-botones > * { padding-inline: 8px; }
 body[data-pantalla=pedido] { padding-bottom: 80px; }
 
 #anuncio b { margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #d5f2e3; color: #0b5d3b; font-size: .85rem; }
@@ -218,6 +231,7 @@ body:has(dialog[open]) { overflow: hidden; }
   #visorFoto .flecha { display: none; }
   .g-como { grid-template-columns: 1fr; }
   #gDibujo { order: -1; }
+  #agregado { top: auto; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; }
   body[data-pantalla=producto] #waTienda { display: none; }
   body[data-pantalla=producto] { padding-bottom: 72px; }
 }
