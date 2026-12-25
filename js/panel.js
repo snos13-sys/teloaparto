@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, fecha, tema, productos, pedidos, ajustes, guias } = window.TLA;
+  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, productos, pedidos, ajustes, guias } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   const ESTADOS = {
@@ -21,6 +21,15 @@
     $('dato-giro').textContent = t.giro;
     $('dato-wa').textContent = t.whatsapp;
     const aprobada = !['pendiente', 'rechazada'].includes(t.estado);
+    // Mientras la base no tenga el SQL 10, no se puede cambiar la dirección ni usar los plazos nuevos.
+    const con10 = 'direccion_desde' in t;
+    $('cambiarDir').hidden = !(con10 && aprobada && !t.direccion_desde);
+    $('direccionDesde').textContent = t.direccion_desde ? 'La puedes cambiar otra vez el ' + fecha(t.direccion_desde) + '.' : '';
+    verDir(false);
+    for (const o of $('a-dias').options) o.hidden = o.disabled = !con10 && Number(o.value) > 2;
+    $('filaHorario').hidden = $('filaPlazo').hidden = t.estado === 'rechazada' || !t.dias;
+    $('dato-horario').replaceChildren(...(Object.keys(t.horario || {}).length ? resumenHorario(t.horario).map(([d, h]) => el('span', {}, d + ': ' + h)) : ['Sin poner']));
+    $('dato-plazo').textContent = t.dias + (t.dias === 1 ? ' día para confirmar' : ' días para confirmar');
     $('filaPlan').hidden = !aprobada;
     $('dato-plan').textContent = t.plan + ', hasta ' + t.max_productos + ' productos';
     $('filaVence').hidden = !(aprobada && t.vence);
@@ -36,16 +45,39 @@
     ajustes.iniciar(sesion, t, nueva => { tienda = nueva; pintar(nueva); });
   }
 
+  // ------------------------------------------------------------ dirección de la tienda
+  // Igual que slug_de() en la base: "Moda Ñandú" -> "moda-nandu".
+  const aSlug = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 40).replace(/-+$/, '');
+  function verDir(abre) {
+    $('fDir').hidden = !abre;
+    $('cambiarDir').setAttribute('aria-expanded', abre);
+    $('errorDir').textContent = '';
+    if (abre) { $('d-slug').value = aSlug(tienda.nombre); vistaDir(); $('d-slug').focus(); $('d-slug').select(); }
+  }
+  function vistaDir() { $('d-vista').textContent = 'teloaparto.com.mx/' + aSlug($('d-slug').value); }
+  async function guardarDir() {
+    const s = aSlug($('d-slug').value);
+    if (s.length < 3) throw new ErrorApi('Escribe al menos 3 letras o números.');
+    tienda = await sesion.rpc('cambiar_direccion', { p_slug: s });
+    pintar(tienda);
+  }
+
+  // ------------------------------------------------------------ menú del engrane
+  function verOpciones(abre) {
+    $('menuOpciones').hidden = !abre;
+    $('engrane').setAttribute('aria-expanded', abre);
+  }
+
   // Cada pantalla tiene su dirección (#productos, #producto/12...), para que el botón de atrás del celular funcione.
   let tienda = null, actual = '', turno = 0;
   async function ruta() {
     if (!tienda) return;
     const pedida = location.hash || (tienda.estado === 'pendiente' ? '#productos' : '#pedidos');
     if (pedida === actual) return;
-    if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual.startsWith('#guia/') && !guias.puedeSalir()) || (actual === '#ajustes' && !ajustes.puedeSalir())) { history.replaceState(null, '', actual); return; }
+    if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual.startsWith('#guia/') && !guias.puedeSalir()) || (actual.startsWith('#ajustes') && !ajustes.puedeSalir())) { history.replaceState(null, '', actual); return; }
     actual = pedida;
     const mio = ++turno;
-    const [, que, id] = pedida.match(/^#(\w+)(?:\/(\d+|nuevo))?$/) || [];
+    const [, que, id, parte] = pedida.match(/^#(\w+)(?:\/(?:(\d+|nuevo)|(horario|plazo)))?$/) || [];
     const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
     document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : '#productos')); });
     if (vista !== 'dentro') mostrar('cargando');
@@ -57,7 +89,7 @@
       if (vista === 'guias') await guias.verLista();
       if (vista === 'guia' && !(await guias.verEditor(id === 'nuevo' ? null : Number(id)))) return;
       if (vista === 'editor' && !(await productos.verEditor(id === 'nuevo' ? null : Number(id)))) return;
-      if (mio === turno) { mostrar(vista); window.scrollTo(0, 0); }
+      if (mio === turno) { mostrar(vista); window.scrollTo(0, 0); if (vista === 'ajustes' && parte) $('ir-' + parte).scrollIntoView(); }
     } catch (e) { if (mio === turno) falla(e); }
   }
 
@@ -90,7 +122,17 @@
       await abrir();
     });
   });
+  $('engrane').addEventListener('click', () => verOpciones($('menuOpciones').hidden));
+  $('irAjustes').addEventListener('click', () => verOpciones(false));
+  document.addEventListener('click', ev => { if (!$('opciones').contains(ev.target)) verOpciones(false); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('menuOpciones').hidden) { verOpciones(false); $('engrane').focus(); } });
+  $('opciones').addEventListener('focusout', ev => { if (ev.relatedTarget && !$('opciones').contains(ev.relatedTarget)) verOpciones(false); });
+  $('cambiarDir').addEventListener('click', () => verDir($('fDir').hidden));
+  $('cancelarDir').addEventListener('click', () => { verDir(false); $('cambiarDir').focus(); });
+  $('d-slug').addEventListener('input', () => { $('errorDir').textContent = ''; vistaDir(); });
+  $('fDir').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardarDir'), $('errorDir'), guardarDir); });
   $('salir').addEventListener('click', async () => {
+    verOpciones(false);
     if (!productos.puedeSalir() || !guias.puedeSalir() || !ajustes.puedeSalir() || !confirm('¿Cerrar sesión?')) return;
     await sesion.salir();
     location.replace('panel.html');

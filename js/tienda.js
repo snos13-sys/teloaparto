@@ -1,7 +1,7 @@
 // Página pública de una tienda: catálogo, producto, carrito y apartado. No pide cuenta.
 (function () {
-  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, medidas, zoom, SUPABASE_URL } = window.TLA;
-  const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
+  const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, medidas, zoom, DIAS, hora, resumenHorario, SUPABASE_URL } = window.TLA;
+  let slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
   const urlFoto = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
   const piezas = n => n + (n === 1 ? ' pieza' : ' piezas');
@@ -12,7 +12,22 @@
   // Si el navegador no deja guardar (modo privado), la página sigue funcionando sin recordar.
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin espacio o bloqueado */ } };
-  const K = { carrito: 'tla_carrito_' + slug, pedidos: 'tla_pedidos_' + slug, yo: 'tla_cliente' };
+  const llaves = s => ({ carrito: 'tla_carrito_' + s, pedidos: 'tla_pedidos_' + s, yo: 'tla_cliente' });
+  let K = llaves(slug);
+
+  // La tienda puede cambiar de dirección: se pone la actual y se pasa lo que el cliente guardó con las anteriores.
+  function mudar() {
+    if (t.slug && t.slug !== slug) {
+      slug = t.slug; K = llaves(slug);
+      history.replaceState(history.state, '', new URL(slug, document.baseURI).pathname + location.search + location.hash);
+    }
+    for (const s of t.anteriores || []) {
+      const v = llaves(s), suyos = leer(v.pedidos, []);
+      if (!leer(K.carrito, []).length && leer(v.carrito, []).length) guardar(K.carrito, leer(v.carrito, []));
+      if (suyos.length) { const ya = leer(K.pedidos, []); guardar(K.pedidos, [...ya, ...suyos.filter(x => !ya.some(y => y.token === x.token))].slice(0, 10)); }
+      try { localStorage.removeItem(v.carrito); localStorage.removeItem(v.pedidos); } catch (e) { /* bloqueado */ }
+    }
+  }
 
   let t = null, carrito = [], prod = null, sel = {}, cat = '', intento = null, desplazado = 0, avisos = [], foto = 0, destino = null;
 
@@ -20,6 +35,7 @@
   async function cargar() {
     t = await publico('tienda_publica', { p_slug: slug });
     if (!t) { mostrar('noexiste'); return false; }
+    mudar();
     document.title = t.nombre;
     $('marca').textContent = t.nombre;
     tema(t.color);
@@ -47,10 +63,7 @@
   }
 
   // ------------------------------------------------------------ horario
-  const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-  const mayus = x => x[0].toUpperCase() + x.slice(1);
   const enMin = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
-  const hora = h => { const n = Number(h.slice(0, 2)); return (n % 12 || 12) + h.slice(2, 5) + (n < 12 ? ' a.m.' : ' p.m.'); };
   const alas = h => (Number(h.slice(0, 2)) % 12 === 1 ? 'a la ' : 'a las ') + hora(h);
 
   // Se calcula con la hora de la tienda, no con la del celular del cliente. dia: 0 = lunes.
@@ -64,15 +77,10 @@
     for (let i = 1; i <= 7; i++) if (de(dia + i)) return { abierto: false, texto: 'Cerrado ahora, abre ' + (i === 1 ? 'mañana' : 'el ' + DIAS[(dia + i) % 7]) + ' ' + alas(de(dia + i)[0]) };
     return null;
   }
-  // Junta los días seguidos con las mismas horas: "Lunes a sábado".
   function pintarHorario() {
-    const h = t.horario || {}, grupos = [];
-    DIAS.forEach((d, i) => {
-      const v = h[i + 1], x = v ? hora(v[0]) + ' a ' + hora(v[1]) : 'Cerrado', u = grupos[grupos.length - 1];
-      if (u && u.x === x) u.fin = d; else grupos.push({ x, ini: d, fin: d });
-    });
+    const h = t.horario || {};
     $('horario').hidden = !Object.keys(h).length;
-    $('horas').replaceChildren(...grupos.map(g => el('li', {}, el('span', {}, mayus(g.ini) + (g.fin === g.ini ? '' : (DIAS.indexOf(g.fin) - DIAS.indexOf(g.ini) === 1 ? ' y ' : ' a ') + g.fin)), ' ', el('span', {}, g.x))));
+    $('horas').replaceChildren(...resumenHorario(h).map(([dias, horas]) => el('li', {}, el('span', {}, dias), ' ', el('span', {}, horas))));
     pintarEstado();
   }
   function pintarEstado() {

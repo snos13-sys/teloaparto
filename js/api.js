@@ -165,8 +165,20 @@
     document.querySelector('meta[name=theme-color]').content = hex;
   }
 
+  // Junta los días seguidos con las mismas horas: [["Lunes a sábado", "10:00 a.m. a 7:00 p.m."], ["Domingo", "Cerrado"]].
+  const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const hora = h => { const n = Number(h.slice(0, 2)); return (n % 12 || 12) + h.slice(2, 5) + (n < 12 ? ' a.m.' : ' p.m.'); };
+  function resumenHorario(h) {
+    const grupos = [];
+    DIAS.forEach((d, i) => {
+      const v = h[i + 1], x = v ? hora(v[0]) + ' a ' + hora(v[1]) : 'Cerrado', u = grupos[grupos.length - 1];
+      if (u && u.x === x) u.fin = i; else grupos.push({ x, ini: i, fin: i });
+    });
+    return grupos.map(g => [DIAS[g.ini][0].toUpperCase() + DIAS[g.ini].slice(1) + (g.fin === g.ini ? '' : (g.fin - g.ini === 1 ? ' y ' : ' a ') + DIAS[g.fin]), g.x]);
+  }
+
   // Llamadas sin sesión, para la página pública de las tiendas.
   const publico = (nombre, datos) => pedir('/rest/v1/rpc/' + nombre, { metodo: 'POST', datos });
 
-  Object.assign(window.TLA, { crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa, tema });
+  Object.assign(window.TLA, { crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa, tema, DIAS, hora, resumenHorario });
 })();

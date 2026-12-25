@@ -6,6 +6,20 @@
 #menu a[aria-current] { color: var(--tinta); border-color: var(--marca); }
 .chico { min-height: 44px; padding: 6px 12px; font-size: .9rem; }
 .linea { margin: 4px 0 0; }
+.oculto-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.opciones-panel { position: relative; flex: none; }
+#engrane { width: 48px; padding: 0; border-color: transparent; }
+#engrane[aria-expanded=true] { background: var(--panel); }
+#engrane svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+#menuOpciones { position: absolute; z-index: 3; top: calc(100% + 4px); right: 0; width: 200px; padding: 6px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; box-shadow: 0 8px 28px #0002; }
+#menuOpciones > * { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--tinta); font-weight: 600; text-decoration: none; }
+#menuOpciones > :hover { background: var(--panel); }
+.cambiar { flex: none; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0 -10px auto; padding: 0 0 0 8px; border: 0; background: none; color: var(--acento, var(--marca)); font-weight: 600; text-decoration: underline; }
+.dato dd small, #dato-horario span { display: block; }
+#fDir { margin: 0 0 12px; }
+#fDir label { margin-top: 0; }
+#d-vista { font-weight: 600; overflow-wrap: anywhere; }
+#ir-plazo, #ir-horario { scroll-margin-top: 16px; }
 .volver { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; }
 .renglon { display: flex; gap: 8px; margin-top: 6px; }
 .renglon input, .renglon select { margin: 0; min-width: 0; flex: 1; }
