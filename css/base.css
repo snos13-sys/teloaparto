@@ -38,6 +38,9 @@ button, .boton {
 }
 button:disabled { opacity: .55; cursor: default; }
 .principal { background: var(--marca); border-color: var(--marca); color: var(--sobre, #fff); }
+/* Botones que abren WhatsApp */
+.boton.wa { gap: 10px; border-color: #1a8f49; background: #1a8f49; color: #fff; }
+.wa svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
 .peligro { border-color: var(--error); color: var(--error); }
 .completo { width: 100%; margin-top: 24px; }
 .error { min-height: 1.5em; margin: 12px 0 0; color: var(--error); font-weight: 600; }

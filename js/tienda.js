@@ -439,7 +439,7 @@
     if (r.estado === 'por_confirmar') renglones.push('Tengo hasta el ' + limite + ' para confirmarlo.');
     const mensaje = renglones.join('\n');
     $('enviarWa').href = ligaWa(r.whatsapp, mensaje);
-    $('enviarWa').textContent = r.estado === 'por_confirmar' ? 'Enviar pedido por WhatsApp' : 'Escribir a la tienda';
+    $('enviarTexto').textContent = r.estado === 'por_confirmar' ? 'Enviar pedido por WhatsApp' : 'Escribir a la tienda';
     $('copiar').onclick = async () => {
       try { await navigator.clipboard.writeText(mensaje); $('copiado').textContent = 'Mensaje copiado. Pégalo en el chat con el ' + r.whatsapp + '.'; }
       catch (e) { $('copiado').textContent = 'No se pudo copiar. Escríbele a la tienda al ' + r.whatsapp + '.'; }
