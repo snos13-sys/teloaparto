@@ -309,13 +309,14 @@
   // ------------------------------------------------------------ guía de tallas
   const guiaDe = p => (t.guias || []).find(g => g.id === p.guia);
   function abrirGuia() {
-    const g = guiaDe(prod), ms = medidas.conocidas(g), dibujo = medidas.dibujo(g);
+    const g = guiaDe(prod), notas = g.notas || {}, ms = [...medidas.conocidas(g), ...medidas.propias(g).filter(c => notas[c]).map(c => ({ n: c, como: notas[c] }))], dibujo = medidas.dibujo(g);
     $('gTitulo').textContent = 'Guía de tallas: ' + g.nombre;
     $('gCab').replaceChildren(el('tr', {}, el('th', { scope: 'col' }, 'Talla'), ...g.columnas.map(c => el('th', { scope: 'col' }, c))));
     $('gFilas').replaceChildren(...g.filas.map(f => el('tr', { clase: sel.talla && medidas.limpio(f.talla) === medidas.limpio(sel.talla) ? 'mia' : '' },
       el('th', { scope: 'row' }, f.talla), ...f.valores.map(v => el('td', {}, v || '–')))));
     $('gMedir').hidden = !ms.length;
-    $('gComo').textContent = medidas.TIPOS[g.tipo].como;
+    $('gComo').textContent = medidas.como(g);
+    $('gComo').hidden = !medidas.como(g);
     $('gPasos').replaceChildren(...ms.map(m => el('li', {}, el('b', {}, m.n), el('span', {}, m.como))));
     $('gDibujo').replaceChildren(...(dibujo ? [dibujo] : []));
     $('guia').showModal();

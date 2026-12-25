@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/panel.css?v=5">
+<link rel="stylesheet" href="css/panel.css?v=6">
 </head>
 <body>
 <main class="hoja panel">
@@ -41,10 +41,12 @@
   <h1>Mi tienda</h1>
   <div class="recuadro"><span class="etiqueta" id="estado"></span><p id="texto"></p></div>
   <dl>
+    <div class="dato"><dt>Nombre</dt><dd id="dato-nombre"></dd><a class="cambiar" id="cambiarNombre" href="#ajustes/nombre">Cambiar<span class="oculto-visual"> el nombre</span></a></div>
     <div class="dato"><dt>Dirección</dt><dd><a id="direccion" target="_blank" rel="noopener"></a><small class="suave" id="direccionDesde"></small></dd><button type="button" class="cambiar" id="cambiarDir" aria-expanded="false" aria-controls="fDir">Cambiar<span class="oculto-visual"> la dirección</span></button></div>
     <form id="fDir" class="recuadro" novalidate hidden>
       <label>Nueva dirección <input id="d-slug" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="d-vista"></label>
       <p id="d-vista"></p>
+      <p>Esto solo cambia tu liga. El nombre de la tienda <a href="#ajustes/nombre">se cambia en Ajustes</a>.</p>
       <p class="suave">La liga anterior va a seguir funcionando y llevará a la nueva. Solo puedes cambiarla una vez cada 30 días, así que revisa que esté bien escrita.</p>
       <p class="error-chico" id="errorDir" role="alert"></p>
       <div class="botones"><button class="principal" id="guardarDir">Cambiar dirección</button><button type="button" id="cancelarDir">Cancelar</button></div>
@@ -71,7 +73,7 @@
   <a class="volver" href="#tienda">‹ Mi tienda</a>
   <h1>Ajustes</h1>
   <form id="fAjustes" novalidate>
-    <label>Nombre de la tienda <input id="a-nombre" maxlength="60" autocomplete="off"></label>
+    <label id="ir-nombre">Nombre de la tienda <input id="a-nombre" maxlength="60" autocomplete="off"></label>
     <label>Giro <input id="a-giro" maxlength="40" autocomplete="off"></label>
     <label>WhatsApp donde recibes pedidos <input id="a-wa" type="tel" maxlength="20"></label>
     <h2>Imagen</h2>
@@ -130,12 +132,14 @@
   <form id="fGuia" novalidate>
     <label>Nombre <input id="g-nombre" maxlength="40" autocomplete="off" placeholder="Playeras de dama"></label>
     <label>Tipo de prenda <select id="g-tipo"></select></label>
+    <label id="g-filaModo">Cómo son las medidas <select id="g-modo"><option value="contorno">Contorno, alrededor del cuerpo</option><option value="plana">Prenda extendida, de lado a lado</option></select></label>
     <h2>Qué se mide</h2>
     <p class="suave linea">Quita lo que no uses o agrega otra.</p>
     <ul class="fichas" id="g-cols"></ul>
     <div class="renglon"><input id="g-col" autocomplete="off" maxlength="120" placeholder="Otra medida" aria-label="Otra medida"><button type="button" id="g-masCol">Agregar</button></div>
+    <div id="g-notas"></div>
     <h2>Medidas por talla</h2>
-    <p class="suave linea">En centímetros. En ropa, mide la prenda extendida, de lado a lado.</p>
+    <p class="suave linea" id="g-ayuda"></p>
     <div class="renglon"><input id="g-talla" autocomplete="off" maxlength="200" placeholder="CH, M, G o 32, 34" aria-label="Tallas"><button type="button" id="g-masTalla">Agregar</button></div>
     <ul class="g-filas" id="g-filas"></ul>
     <div id="g-conProds"><h2>Productos que la usan</h2><ul id="g-prods"></ul></div>
@@ -185,10 +189,10 @@
 <script src="js/api.js?v=2"></script>
 <script src="js/fotos.js"></script>
 <script src="js/productos.js?v=4"></script>
-<script src="js/medidas.js"></script>
-<script src="js/guias.js"></script>
+<script src="js/medidas.js?v=2"></script>
+<script src="js/guias.js?v=2"></script>
 <script src="js/pedidos.js"></script>
 <script src="js/ajustes.js?v=3"></script>
-<script src="js/panel.js?v=3"></script>
+<script src="js/panel.js?v=4"></script>
 </body>
 </html>

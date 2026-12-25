@@ -2,16 +2,19 @@
 (function () {
   const { $, el, conBoton, ErrorApi, medidas } = window.TLA;
   const { TIPOS, limpio } = medidas;
-  let sesion, lista = [], prods = [], ed = null, sucio = false;
+  let sesion, lista = [], prods = [], ed = null, sucio = false, conNotas = true;
 
   async function cargar() {
+    const leer = mas => sesion.api('/rest/v1/guias?select=id,nombre,tipo,columnas,filas' + mas + '&order=nombre');
     [lista, prods] = await Promise.all([
-      sesion.api('/rest/v1/guias?select=id,nombre,tipo,columnas,filas&order=nombre'),
+      // Mientras la base no tenga el SQL 11, no hay notas.
+      leer(',notas').then(r => { conNotas = true; return r; }, e => { if (e.codigo !== '42703') throw e; conNotas = false; return leer(''); }),
       sesion.api('/rest/v1/productos?select=id,nombre,guia_id&order=nombre')
     ]);
   }
   const cambio = () => { sucio = true; $('errorGuia').textContent = ''; };
-  const plantilla = tipo => TIPOS[tipo].medidas.map(m => m.n);
+  const plantilla = (tipo, contorno) => TIPOS[tipo].medidas.map(m => contorno && m.c || m.n);
+  const conModo = tipo => TIPOS[tipo].medidas.some(m => m.c);
 
   function pintarLista() {
     $('listaGuias').replaceChildren(...lista.map(g => {
@@ -26,8 +29,8 @@
   function abrirEditor(id) {
     const g = id ? lista.find(x => x.id === id) : null;
     if (id && !g) { location.replace('#guias'); return false; }
-    ed = g ? { id: g.id, tipo: g.tipo, columnas: [...g.columnas], filas: g.filas.map(f => ({ talla: f.talla, v: Object.fromEntries(g.columnas.map((c, i) => [c, f.valores[i]])) })) }
-      : { id: null, tipo: 'arriba', columnas: plantilla('arriba'), filas: [] };
+    ed = g ? { id: g.id, tipo: g.tipo, contorno: medidas.esContorno(g), notas: { ...g.notas }, columnas: [...g.columnas], filas: g.filas.map(f => ({ talla: f.talla, v: Object.fromEntries(g.columnas.map((c, i) => [c, f.valores[i]])) })) }
+      : { id: null, tipo: 'arriba', contorno: true, notas: {}, columnas: plantilla('arriba', true), filas: [] };
     $('tituloGuia').textContent = g ? 'Editar guía' : 'Nueva guía';
     $('g-nombre').value = g ? g.nombre : '';
     $('g-tipo').replaceChildren(...Object.entries(TIPOS).map(([k, t]) => el('option', { value: k }, t.nombre)));
@@ -45,12 +48,32 @@
     return true;
   }
 
+  // Cambia "Ancho de pecho" por "Contorno de pecho", o al revés, sin perder lo escrito.
+  function cambiarModo(contorno) {
+    ed.contorno = contorno;
+    for (const m of TIPOS[ed.tipo].medidas.filter(x => x.c)) {
+      const [de, a] = contorno ? [m.n, m.c] : [m.c, m.n], i = ed.columnas.findIndex(c => medidas.es(de, c));
+      if (i < 0 || ed.columnas.some(c => medidas.es(a, c))) continue;
+      const vieja = ed.columnas[i];
+      ed.columnas[i] = a;
+      for (const f of ed.filas) { f.v[a] = f.v[vieja]; delete f.v[vieja]; }
+    }
+    cambio(); pintar();
+  }
+
   function pintar() {
+    $('g-filaModo').hidden = !conModo(ed.tipo);
+    $('g-modo').value = ed.contorno ? 'contorno' : 'plana';
+    $('g-ayuda').textContent = 'En centímetros.' + (!conModo(ed.tipo) ? '' : ed.contorno ? ' El contorno es la medida completa alrededor, por ejemplo 90 o 90-94 de pecho.' : ' Mide la prenda extendida, de lado a lado, por ejemplo 45 de pecho.');
+    const mias = conNotas ? medidas.propias(ed) : [];
+    $('g-notas').replaceChildren(...mias.map(c => el('label', {}, '¿Cómo se mide "' + c + '"? (opcional)',
+      el('input', { value: ed.notas[c] || '', maxLength: 160, autocomplete: 'off', placeholder: 'Mide el borde de abajo, de lado a lado', oninput: ev => { ed.notas[c] = ev.target.value; cambio(); } }))));
     const quitar = (texto, f) => el('button', { type: 'button', clase: 'quitar', 'aria-label': 'Quitar ' + texto, onclick: f }, '×');
     $('g-cols').replaceChildren(...ed.columnas.map(c => el('li', { clase: 'ficha' }, c, quitar(c, () => {
       if (ed.filas.some(f => f.v[c]) && !confirm('¿Quitar "' + c + '" y lo que escribiste ahí?')) return;
       ed.columnas = ed.columnas.filter(x => x !== c);
       for (const f of ed.filas) delete f.v[c];
+      delete ed.notas[c];
       cambio(); pintar();
     }))));
     $('g-filas').replaceChildren(...ed.filas.map(f => el('li', {},
@@ -82,7 +105,8 @@
     if (!ed.columnas.length) fallo('Agrega por lo menos una medida.', 'g-col');
     if (a || b) throw new ErrorApi('Agregamos lo que dejaste escrito. Pon sus medidas y vuelve a guardar.');
     if (!ed.filas.some(f => Object.values(f.v).some(v => v.trim()))) throw new ErrorApi('Escribe las medidas de las tallas.');
-    ed.id = await sesion.rpc('guardar_guia', { p: { id: ed.id, nombre, tipo: ed.tipo, columnas: ed.columnas, filas: ed.filas.map(f => ({ talla: f.talla, valores: ed.columnas.map(c => (f.v[c] || '').trim()) })) } });
+    ed.id = await sesion.rpc('guardar_guia', { p: { id: ed.id, nombre, tipo: ed.tipo, columnas: ed.columnas, filas: ed.filas.map(f => ({ talla: f.talla, valores: ed.columnas.map(c => (f.v[c] || '').trim()) })),
+      ...(conNotas ? { notas: Object.fromEntries(medidas.propias(ed).map(c => [c, (ed.notas[c] || '').trim()]).filter(x => x[1])) } : {}) } });
     $('g-borrar').hidden = false;
     const si = new Set([...$('g-prods').querySelectorAll('input:checked')].map(x => Number(x.value)));
     const poner = async (ps, guia) => {
@@ -103,11 +127,12 @@
     $('g-nombre').addEventListener('input', cambio);
     $('g-tipo').addEventListener('change', () => {
       // Cambia a las medidas sugeridas, salvo que ya haya escrito algo.
-      const igual = ed.columnas.join() === plantilla(ed.tipo).join() && !ed.filas.some(f => Object.values(f.v).some(Boolean));
+      const igual = ed.columnas.join() === plantilla(ed.tipo, ed.contorno).join() && !ed.filas.some(f => Object.values(f.v).some(Boolean));
       ed.tipo = $('g-tipo').value;
-      if (igual) ed.columnas = plantilla(ed.tipo);
+      if (igual) ed.columnas = plantilla(ed.tipo, ed.contorno);
       cambio(); pintar();
     });
+    $('g-modo').addEventListener('change', () => cambiarModo($('g-modo').value === 'contorno'));
     for (const [boton, campo, f] of [['g-masTalla', 'g-talla', masTalla], ['g-masCol', 'g-col', masCol]]) {
       $(boton).addEventListener('click', f);
       $(campo).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });

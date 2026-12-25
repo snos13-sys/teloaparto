@@ -12,7 +12,8 @@
 
   function pintar(t) {
     const [titulo, texto] = ESTADOS[t.estado];
-    $('nombre').textContent = t.nombre;
+    $('nombre').textContent = $('dato-nombre').textContent = t.nombre;
+    $('cambiarNombre').hidden = t.estado === 'rechazada';
     $('estado').textContent = titulo;
     $('estado').dataset.estado = t.estado;
     $('texto').textContent = t.estado === 'rechazada' && t.motivo ? texto + ' Motivo: ' + t.motivo : texto;
@@ -77,7 +78,7 @@
     if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual.startsWith('#guia/') && !guias.puedeSalir()) || (actual.startsWith('#ajustes') && !ajustes.puedeSalir())) { history.replaceState(null, '', actual); return; }
     actual = pedida;
     const mio = ++turno;
-    const [, que, id, parte] = pedida.match(/^#(\w+)(?:\/(?:(\d+|nuevo)|(horario|plazo)))?$/) || [];
+    const [, que, id, parte] = pedida.match(/^#(\w+)(?:\/(?:(\d+|nuevo)|(horario|plazo|nombre)))?$/) || [];
     const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
     document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : '#productos')); });
     if (vista !== 'dentro') mostrar('cargando');

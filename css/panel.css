@@ -127,6 +127,7 @@
 .g-valores { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; align-items: end; }
 .g-valores label { margin: 0; font-weight: 400; font-size: .9rem; overflow-wrap: anywhere; }
 .g-valores input { margin-top: 4px; font-size: 1rem; }
+#g-notas label { overflow-wrap: anywhere; }
 #g-prods .casilla { margin: 0; font-weight: 400; }
 #g-prods span { min-width: 0; overflow-wrap: anywhere; }
 #g-borrar { margin-top: 32px; }
