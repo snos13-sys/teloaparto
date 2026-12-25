@@ -43,15 +43,15 @@ a { color: var(--acento); }
 #portada h1 { font-size: clamp(2.1rem, 4.8vw, 3.9rem); line-height: 1.03; }
 #portada p { margin: 16px 0 26px; font-size: 1.1rem; }
 #portada img { display: block; width: 100%; height: clamp(320px, 43vw, 600px); object-fit: cover; }
-#portada .boton { min-height: 52px; padding: 0 28px; border-color: #fff; color: var(--tinta); }
+#portada .boton { min-height: 52px; padding: 0 28px; border-color: #fff; background: #fff; color: var(--tinta); }
 #portada :focus-visible { outline-color: var(--sobre); }
 .bloque { padding-block: clamp(32px, 5vw, 60px) 0; }
 #porCategoria h2 { margin-bottom: 20px; }
 #circulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 18px; }
-#circulos button { display: block; padding: 0; border: 0; border-radius: 0; background: none; font-weight: 500; overflow-wrap: anywhere; }
+#circulos button { box-shadow: none; display: block; padding: 0; border: 0; border-radius: 0; background: none; font-weight: 500; overflow-wrap: anywhere; }
 #circulos img, #circulos .inicial { display: grid; width: 100%; aspect-ratio: 1; margin-bottom: 12px; border-radius: 50%; object-fit: cover; background: var(--panel); }
 .cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-bottom: 12px; }
-#verTodo { flex: none; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+#verTodo { box-shadow: none; flex: none; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
 .como { margin-top: clamp(40px, 6vw, 72px); padding-block: clamp(32px, 5vw, 60px); background: var(--panel); background: color-mix(in srgb, var(--marca) 9%, #fff); }
 .como .w { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 24px 32px; }
 .como h2 { grid-column: 1 / -1; }
@@ -82,7 +82,7 @@ a { color: var(--acento); }
 #galeria img, #galeria .inicial { flex: 0 0 100%; width: 100%; aspect-ratio: 4 / 5; max-height: 76vh; object-fit: contain; background: #fff; scroll-snap-align: center; }
 #galeria .inicial { background: var(--panel); }
 #minis { order: 1; display: flex; gap: 10px; padding: 3px var(--g); overflow-x: auto; scrollbar-width: none; }
-#minis button { flex: none; width: 58px; min-height: 0; padding: 0; border: 0; border-radius: 0; }
+#minis button { box-shadow: none; flex: none; width: 58px; min-height: 0; padding: 0; border: 0; border-radius: 0; }
 #minis img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--panel); }
 #minis [aria-current=true] { box-shadow: 0 0 0 2px var(--tinta); }
 .flecha { display: none; position: absolute; top: calc(50% - 24px); width: 48px; height: 48px; padding: 0 0 4px; border-color: var(--linea); border-radius: 50%; font-size: 1.6rem; line-height: 1; }
@@ -171,7 +171,7 @@ body[data-pantalla=pedido] { padding-bottom: 80px; }
 #vCuenta { position: absolute; top: calc(20px + env(safe-area-inset-top)); left: 16px; margin: 0; padding: 2px 10px; border-radius: 999px; background: #ffffffe6; font-weight: 600; }
 #vCuenta:empty { display: none; }
 
-#verGuia { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--acento); text-decoration: underline; text-underline-offset: 4px; }
+#verGuia { box-shadow: none; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--acento); text-decoration: underline; text-underline-offset: 4px; }
 #guia { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0 24px 28px; border: 0; border-radius: 8px; color: var(--tinta); overflow-y: auto; overscroll-behavior: contain; }
 #guia::backdrop { background: #2a1528a6; }
 body:has(dialog[open]) { overflow: hidden; }

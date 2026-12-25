@@ -33,15 +33,27 @@ input, select, textarea {
 :focus-visible { outline: 3px solid var(--acento, var(--marca)); outline-offset: 2px; }
 button, .boton {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 18px;
-  border: 1px solid #9aa5b1; border-radius: 8px; background: #fff; color: var(--tinta);
+  --tono: var(--boton, var(--acento, var(--marca)));   /* --boton lo pone tema() */
+  border: 1px solid #9aa5b1; border-radius: 10px; background: var(--panel); color: var(--tinta);
+  border-color: color-mix(in srgb, var(--tono) 38%, #fff);
+  background: var(--boton-fondo, color-mix(in srgb, var(--tono) 10%, #fff));
+  color: color-mix(in srgb, var(--tono) 75%, #1f1720);
+  box-shadow: 0 1px 2px #2a152826, 0 3px 8px #2a15281f;
   font: inherit; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
+  transition: transform .1s, box-shadow .1s, filter .1s;
 }
-button:disabled { opacity: .55; cursor: default; }
+@media (hover: hover) { button:hover, .boton:hover { filter: brightness(.96); } }
+button:active, .boton:active { transform: translateY(1px); box-shadow: 0 1px 2px #2a152826; }
+button:disabled { opacity: .55; box-shadow: none; transform: none; filter: none; cursor: default; }
 .principal { background: var(--marca); border-color: var(--marca); color: var(--sobre, #fff); }
+.principal, .boton.wa { box-shadow: 0 1px 2px #2a152840, 0 4px 12px #2a152838; }
+/* Los que no son botones de acción: opciones para escoger, íconos y enlaces. */
+.chip, .opcion, .tab, .flecha { background: #fff; border-color: #9aa5b1; color: var(--tinta); box-shadow: none; }
+.icono, .quitar, .cambiar, .liga { box-shadow: none; }
 /* Botones que abren WhatsApp */
 .boton.wa { gap: 10px; border-color: #1a8f49; background: #1a8f49; color: #fff; }
 .wa svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
-.peligro { border-color: var(--error); color: var(--error); }
+.peligro { border-color: #e9a8a1; background: #fdeeec; color: var(--error); }
 .completo { width: 100%; margin-top: 24px; }
 .error { min-height: 1.5em; margin: 12px 0 0; color: var(--error); font-weight: 600; }
 .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

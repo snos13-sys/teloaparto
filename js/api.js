@@ -162,6 +162,11 @@
     s.setProperty('--marca', hex);
     s.setProperty('--sobre', luz > 0.3 ? '#1f1720' : '#fff');
     s.setProperty('--acento', luz > 0.18 ? 'var(--tinta)' : hex);     // color de letra sobre blanco
+    // Tono de los botones secundarios: un color claro se oscurece; negro, gris o blanco usan el neutro de la página.
+    const n = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const gris = Math.max(...n) - Math.min(...n) < 30;
+    s.setProperty('--boton', gris ? 'var(--neutro, #2a1528)' : luz > 0.18 ? 'color-mix(in srgb, ' + hex + ' 45%, #1f1720)' : hex);
+    if (!gris && luz > 0.18) s.setProperty('--boton-fondo', 'color-mix(in srgb, ' + hex + ' 45%, #fff)'); else s.removeProperty('--boton-fondo');
     document.querySelector('meta[name=theme-color]').content = hex;
   }
 
