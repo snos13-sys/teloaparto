@@ -15,7 +15,8 @@
 #menuOpciones > * { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--tinta); font-weight: 600; text-decoration: none; }
 #menuOpciones > :hover { background: var(--panel); }
 .cambiar { flex: none; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0 -10px auto; padding: 0 0 0 8px; border: 0; background: none; color: var(--acento, var(--marca)); font-weight: 600; text-decoration: underline; }
-.reactivar { margin-top: 14px; }
+.reactivar { gap: 10px; margin-top: 14px; border-color: #1a8f49; background: #1a8f49; color: #fff; }
+.reactivar svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
 .dato dd small, #dato-horario span { display: block; }
 #fDir { margin: 0 0 12px; }
 #fDir label { margin-top: 0; }
