@@ -96,6 +96,9 @@
         <button type="button" id="a-quitarPortada" hidden>Quitar</button></div>
       <p class="error-chico" id="errorPortada" role="alert"></p></div>
     <label class="color-fila">Color de tu tienda <input id="a-color" type="color"></label>
+    <div id="filaPrefijo" hidden><h2 id="ir-codigo">Código de productos</h2>
+      <label>Prefijo <small>(opcional)</small> <input id="a-prefijo" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Maria-"></label>
+      <p class="suave linea">Tu siguiente producto será el <b id="ejemploCodigo"></b>. Los que ya tienes conservan su código.</p></div>
     <h2 id="ir-plazo">Apartados</h2>
     <label>Plazo para confirmar <select id="a-dias"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="5">5 días</option><option value="7">7 días</option></select></label>
     <p class="suave linea">El apartado vence a la hora de cierre y los días cerrados no cuentan. Si no marcas ningún día en tu horario, cada día son 24 horas exactas. Con plazos largos, esas piezas tardan más en volver a estar disponibles.</p>
@@ -110,7 +113,7 @@
   <div class="barra"><h1>Productos</h1><a class="boton principal" href="#producto/nuevo">Agregar</a></div>
   <p class="suave linea"><span id="cuenta"></span> · <a href="#categorias">Categorías</a><span id="ligaGuias"> · <a href="#guias">Guías de tallas</a></span></p>
   <div class="filtros" id="filtros">
-    <input id="buscar" type="search" placeholder="Buscar producto" aria-label="Buscar producto">
+    <input id="buscar" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar producto por nombre o código">
     <select id="filtroCat" aria-label="Filtrar por categoría"></select>
     <select id="filtroGenero" aria-label="Filtrar por para quién es" hidden></select>
   </div>
@@ -169,6 +172,8 @@
   <form id="fProducto" novalidate>
     <label>Nombre <input id="p-nombre" maxlength="80" autocomplete="off"></label>
     <label>Precio <input id="p-precio" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+    <div id="filaCodigo" hidden><label>Código <input id="p-codigo" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="suave linea">Se pone solo. Puedes escribir el tuyo, sin espacios. <a href="#ajustes/codigo">Cambiar el prefijo</a></p></div>
     <label for="p-cat">Categoría</label>
     <div class="renglon"><select id="p-cat"></select><button type="button" id="verNuevaCat">Nueva</button></div>
     <div class="renglon" id="nuevaCat" hidden><input id="p-catNueva" maxlength="40" placeholder="Nombre de la categoría" aria-label="Nombre de la categoría nueva"><button type="button" id="masCat">Crear</button></div>
@@ -209,11 +214,11 @@
 <script src="js/config.js"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/fotos.js"></script>
-<script src="js/productos.js?v=5"></script>
+<script src="js/productos.js?v=6"></script>
 <script src="js/medidas.js?v=2"></script>
 <script src="js/guias.js?v=2"></script>
-<script src="js/pedidos.js?v=2"></script>
-<script src="js/ajustes.js?v=3"></script>
-<script src="js/panel.js?v=5"></script>
+<script src="js/pedidos.js?v=3"></script>
+<script src="js/ajustes.js?v=4"></script>
+<script src="js/panel.js?v=6"></script>
 </body>
 </html>

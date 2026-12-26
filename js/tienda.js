@@ -231,7 +231,7 @@
   function pintarCatalogo() {
     const q = limpio($('q').value.trim()), ta = $('fTalla').value, co = $('fColor').value;
     const b = leerBusqueda(q), activo = b.g || para;
-    const texto = p => limpio(p.nombre + ' ' + p.descripcion);
+    const texto = p => limpio((p.codigo || '') + ' ' + p.nombre + ' ' + p.descripcion);
     const ver = t.productos.filter(p => (!cat || p.categoria_id === cat)
       && (b.g ? texto(p).includes(q) || (cumple(p, b.g) && texto(p).includes(b.resto)) : cumple(p, para) && texto(p).includes(q))
       && ((!ta && !co) || p.variantes.some(v => v.hay > 0 && (!ta || v.talla === ta) && (!co || v.color === co))));
@@ -283,6 +283,8 @@
       talla: tallas.length === 1 ? tallas[0] : null
     };
     $('pNombre').textContent = prod.nombre;
+    $('pCodigo').hidden = !prod.codigo;
+    $('pCodigo').textContent = 'Código ' + prod.codigo;
     $('pDesc').textContent = prod.descripcion;
     $('pAviso').textContent = '';
     $('verGuia').hidden = !guiaDe(prod);
@@ -489,13 +491,13 @@
     $('eTitulo').textContent = TX[0];
     $('eTexto').textContent = TX[1];
     $('eNumero').textContent = '#' + r.numero;
-    $('eItems').replaceChildren(...r.items.map(i => el('li', {}, el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, nombreVar(i))), el('b', {}, pesos(i.precio * i.cantidad)))));
+    $('eItems').replaceChildren(...r.items.map(i => el('li', {}, el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, [i.codigo && 'Código ' + i.codigo, nombreVar(i)].filter(Boolean).join(' · '))), el('b', {}, pesos(i.precio * i.cantidad)))));
     $('eTotal').textContent = pesos(r.total);
     $('ePlazo').hidden = r.estado !== 'por_confirmar';
     $('filaCopiar').hidden = ['cancelado', 'vencido', 'entregado'].includes(r.estado);
     $('eLimite').textContent = limite;
     const renglones = ['Hola' + (yo.nombre ? ', soy ' + yo.nombre : '') + '. ' + (r.estado === 'por_confirmar' ? 'Aparté' : 'Te escribo por') + ' el pedido #' + r.numero + ' en ' + r.tienda + ':',
-      ...r.items.map(i => '• ' + i.cantidad + ' × ' + i.nombre + (nombreVar(i) ? ' (' + nombreVar(i) + ')' : '') + ': ' + pesos(i.precio * i.cantidad)),
+      ...r.items.map(i => '• ' + i.cantidad + ' × ' + i.nombre + (nombreVar(i) ? ' (' + nombreVar(i) + ')' : '') + (i.codigo ? ', código ' + i.codigo : '') + ': ' + pesos(i.precio * i.cantidad)),
       'Total: ' + pesos(r.total)];
     if (mio.domicilio) renglones.push('Envío por acordar a: ' + mio.domicilio);
     if (mio.nota) renglones.push('Nota: ' + mio.nota);

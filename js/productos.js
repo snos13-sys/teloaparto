@@ -17,10 +17,18 @@
   let marcando = false, marcados = new Set(), vistos = [];  // para marcar varios productos a la vez
   let sesion, tienda, lista = [], cats = [], guias = [], ed = null, sucio = false, buscando = '';
 
+  const conCodigo = () => 'prefijo' in tienda; // la base ya tiene el SQL 13
+  // El código que le toca al siguiente producto, brincando los ocupados.
+  function codigoNuevo() {
+    let n = tienda.siguiente;
+    while (lista.some(p => igual(p.codigo, tienda.prefijo + n))) n++;
+    return tienda.prefijo + n;
+  }
+
   // ------------------------------------------------------------ lista
   async function cargar() {
     const conGuias = 'portada' in tienda;      // la base ya tiene el SQL 08
-    const pedir = () => sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') + (conGenero ? 'genero,' : '') +
+    const pedir = () => sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') + (conGenero ? 'genero,' : '') + (conCodigo() ? 'codigo,' : '') +
         'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc');
     [cats, lista, guias] = await Promise.all([
       sesion.api('/rest/v1/categorias?select=id,nombre,orden&order=orden,nombre'),
@@ -41,7 +49,7 @@
     $('filtroGenero').replaceChildren(el('option', { value: '' }, 'Para quién: todos'), ...GENEROS.filter(([g]) => g === gen || lista.some(p => p.genero === g)).map(([g, n]) => el('option', { value: g }, n)), el('option', { value: 'sin' }, 'Sin marcar'));
     $('filtroGenero').value = gen;
     const limpio = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const ver = lista.filter(p => (!$('filtroCat').value || String(p.categoria_id) === $('filtroCat').value) && (!gen || !conGenero || (p.genero || 'sin') === gen) && limpio(p.nombre).includes(limpio(buscando.trim())));
+    const ver = lista.filter(p => (!$('filtroCat').value || String(p.categoria_id) === $('filtroCat').value) && (!gen || !conGenero || (p.genero || 'sin') === gen) && limpio((p.codigo || '') + ' ' + p.nombre).includes(limpio(buscando.trim())));
     // Al filtrar, solo quedan escogidos los que se ven.
     marcados = new Set(ver.filter(p => marcados.has(p.id)).map(p => p.id));
     $('lista').replaceChildren(...ver.map(marcando ? filaMarcar : fila));
@@ -104,6 +112,7 @@
         p.fotos[0] ? el('img', { src: urlFoto(p.fotos[0].ruta_mini), alt: '', loading: 'lazy' }) : el('span', { clase: 'sinfoto' }, 'Sin foto'),
         el('span', { clase: 'producto-datos' },
           el('b', {}, p.nombre),
+          p.codigo ? el('span', { clase: 'suave' }, 'Código ' + p.codigo) : null,
           el('span', {}, pesos(p.precio) + (cat ? ' · ' + cat.nombre : '') + (p.genero ? ' · ' + nomGenero(p.genero) : '')),
           el('span', { clase: libres ? 'suave' : 'agotado' }, (libres ? libres + (libres === 1 ? ' disponible' : ' disponibles') : 'Agotado') + (apart ? ' · ' + apart + ' en apartado' : '')),
           p.visible ? null : el('span', { clase: 'etiqueta' }, 'Oculto'))),
@@ -166,6 +175,9 @@
     $('tituloEditor').textContent = p ? 'Editar producto' : 'Nuevo producto';
     $('p-nombre').value = p ? p.nombre : '';
     $('p-desc').value = p ? p.descripcion : '';
+    $('filaCodigo').hidden = !conCodigo();
+    ed.codigoIni = p ? p.codigo : conCodigo() ? codigoNuevo() : '';
+    $('p-codigo').value = ed.codigoIni || '';
     $('p-precio').value = p ? p.precio : '';
     $('p-visible').checked = p ? p.visible : true;
     $('p-otroPrecio').checked = vs.some(v => v.precio !== null);
@@ -423,11 +435,15 @@
       if (pr !== null && !(pr > 0)) fallo('Revisa el precio de "' + n + '".');
       return { talla: v.talla, color: v.color, color_hex: v.hex, precio: pr, existencia: Number(ex), antes: d.antes };
     });
+    // Sin tocar: al editar no se manda y en uno nuevo va vacío, para que la base ponga el que sigue.
+    const cod = $('p-codigo').value.trim();
+    const codigo = !conCodigo() ? undefined : cod !== ed.codigoIni ? cod : ed.id ? undefined : '';
     const r = await guardarEnBase({
-      id: ed.id, actualizado: ed.actualizado, nombre, descripcion: desc, precio,
+      id: ed.id, actualizado: ed.actualizado, nombre, codigo, descripcion: desc, precio,
       categoria_id: Number($('p-cat').value) || null, visible: $('p-visible').checked, variantes });
     // Ya quedó guardado: si falla una foto, al reintentar solo sigue con lo que falta.
     ed.id = r.id; ed.actualizado = r.actualizado;
+    if (r.codigo) { $('p-codigo').value = ed.codigoIni = r.codigo; tienda.siguiente = r.siguiente; }
     for (const v of variantes) Object.assign(celda(v.talla, v.color), { existencia: String(v.existencia), antes: v.existencia });
     const guia = Number($('p-guia').value) || null;
     if (guia !== ed.guiaIni) {
@@ -489,7 +505,7 @@
       $('verApartados').hidden = true;
       try { await guardar(); } finally { $('guardar').textContent = 'Guardar producto'; }
     }); });
-    for (const id of ['p-nombre', 'p-desc', 'p-precio', 'p-cat', 'p-guia', 'p-visible']) $(id).addEventListener('input', cambio);
+    for (const id of ['p-nombre', 'p-codigo', 'p-desc', 'p-precio', 'p-cat', 'p-guia', 'p-visible']) $(id).addEventListener('input', cambio);
     $('p-desc').addEventListener('input', contarDesc);
     $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); });
     const conEnter = (id, f) => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });

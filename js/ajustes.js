@@ -35,6 +35,8 @@
     $('a-horario').replaceChildren(...filas.map(f => f.li));
   }
 
+  const verPrefijo = () => { $('ejemploCodigo').textContent = $('a-prefijo').value.trim() + (tienda.siguiente || 101); };
+
   function abrir() {
     for (const k in IMGS) { soltar(k); IMGS[k].ruta = tienda[k] || null; $(IMGS[k].error).textContent = ''; pintarImg(k); }
     $('a-nombre').value = tienda.nombre;
@@ -43,6 +45,9 @@
     $('a-color').value = tienda.color;
     $('a-dias').value = tienda.dias || 2;
     $('a-zona').value = tienda.zona || 'America/Mexico_City';
+    $('filaPrefijo').hidden = !('prefijo' in tienda);
+    $('a-prefijo').value = tienda.prefijo || '';
+    verPrefijo();
     pintarHorario(tienda.horario || {});
     $('errorAjustes').textContent = $('okAjustes').textContent = '';
     sucio = false;
@@ -70,7 +75,7 @@
         subidas.push(rutas[k]);
       }
       tienda = await sesion.rpc('guardar_tienda', { p: { nombre: $('a-nombre').value, giro: $('a-giro').value, whatsapp: tel, color: $('a-color').value,
-        ...rutas, dias: Number($('a-dias').value), zona: $('a-zona').value, horario } });
+        ...('prefijo' in tienda ? { prefijo: $('a-prefijo').value } : {}), ...rutas, dias: Number($('a-dias').value), zona: $('a-zona').value, horario } });
     } catch (e) { for (const r of subidas) await borrar(r); throw e; }
     for (const k in IMGS) if (antes[k] && antes[k] !== rutas[k]) await borrar(antes[k]);
     alGuardar(tienda);
@@ -82,7 +87,8 @@
 
   function eventos() {
     $('fAjustes').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardarAjustes'), $('errorAjustes'), guardar); });
-    for (const id of ['a-nombre', 'a-giro', 'a-wa', 'a-dias', 'a-zona']) $(id).addEventListener('input', cambio);
+    for (const id of ['a-nombre', 'a-giro', 'a-wa', 'a-dias', 'a-zona', 'a-prefijo']) $(id).addEventListener('input', cambio);
+    $('a-prefijo').addEventListener('input', verPrefijo);
     $('a-color').addEventListener('input', () => { tema($('a-color').value); cambio(); });
     for (const k in IMGS) {
       const x = IMGS[k];

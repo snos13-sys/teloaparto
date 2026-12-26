@@ -249,3 +249,5 @@ body:has(dialog[open]) { overflow: hidden; }
   #producto .fija { position: static; padding: 24px 0 0; border: 0; }
   #producto .fija > * { max-width: none; margin: 0; }
 }
+
+.codigo { margin: 4px 0 0; color: var(--suave); font-size: .9rem; overflow-wrap: anywhere; }
