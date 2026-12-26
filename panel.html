@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/panel.css?v=11">
+<link rel="stylesheet" href="css/panel.css?v=12">
 </head>
 <body>
 <main class="hoja panel">
@@ -65,6 +65,14 @@
   <div class="tabs" id="tabsPedidos" role="group" aria-label="Ver pedidos"></div>
   <p class="aviso-ok" id="avisoPedido" role="status"></p>
   <p class="error-chico" id="errorPedidos" role="alert"></p>
+  <div id="filtrosPedidos" hidden>
+    <input id="buscarPedido" type="search" autocomplete="off" placeholder="Número, nombre o teléfono" aria-label="Buscar pedido por número, nombre o teléfono">
+    <select id="fEstado" aria-label="Estado del pedido"><option value="">Todos</option><option value="entregado">Entregados</option><option value="cancelado">Cancelados</option><option value="vencido">Vencidos</option></select>
+    <select id="fFecha" aria-label="Fecha en que se cerró"><option value="">Cualquier fecha</option><option value="hoy">Cerrados hoy</option><option value="7">Últimos 7 días</option><option value="mes">Este mes</option><option value="pasado">Mes pasado</option><option value="otras">Escoger fechas</option></select>
+    <div id="rangoFechas" hidden><label>Desde <input type="date" id="fDesde"></label><label>Hasta <input type="date" id="fHasta"></label></div>
+    <button type="button" class="chico" id="quitarFiltros" hidden>Quitar filtros</button>
+  </div>
+  <div class="recuadro" id="corte" role="status" hidden><b id="corteN"></b><span><b id="corteTotal"></b><small id="corteTexto"></small></span></div>
   <ul class="pedidos" id="listaPedidos"></ul>
   <p class="recuadro" id="sinPedidos" hidden></p>
   <button type="button" class="completo" id="masPedidos" hidden>Ver más</button>
@@ -204,7 +212,7 @@
 <script src="js/productos.js?v=5"></script>
 <script src="js/medidas.js?v=2"></script>
 <script src="js/guias.js?v=2"></script>
-<script src="js/pedidos.js"></script>
+<script src="js/pedidos.js?v=2"></script>
 <script src="js/ajustes.js?v=3"></script>
 <script src="js/panel.js?v=5"></script>
 </body>

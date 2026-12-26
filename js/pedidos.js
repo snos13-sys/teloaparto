@@ -13,10 +13,73 @@
 
   const cuando = iso => new Date(iso).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tienda.zona || undefined });
 
+  // ------------------------------------------------------------ filtros de Cerrados
+  const zona = () => tienda.zona || undefined;
+  // Hora en que empieza un día ("2026-12-25") en la zona de la tienda, no en la del equipo.
+  function empieza(dia) {
+    const base = Date.parse(dia + 'T00:00:00Z');
+    const reloj = x => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zona(), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(x).map(y => [y.type, y.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); };
+    let r = base - (reloj(base) - base);
+    r = base - (reloj(r) - r);
+    return new Date(r).toISOString();
+  }
+  const mover = (dia, n) => new Date(Date.parse(dia + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  function rango() {
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: zona(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), mes = hoy.slice(0, 8) + '01';
+    const v = $('fFecha').value;
+    if (v === 'hoy') return [hoy, hoy];
+    if (v === '7') return [mover(hoy, -6), hoy];
+    if (v === 'mes') return [mes, hoy];
+    if (v === 'pasado') return [mover(mes, -1).slice(0, 8) + '01', mover(mes, -1)];
+    if (v === 'otras') return [$('fDesde').value, $('fHasta').value];
+    return ['', ''];
+  }
+  // Solo números: pedido o teléfono. Lo demás: nombre, sin importar acentos.
+  function busqueda() {
+    const q = $('buscarPedido').value.trim();
+    if (!q) return '';
+    const n = q.replace(/\D/g, '');
+    if (n && /^#?[\d\s()+-]+$/.test(q)) {
+      const tel = n.length === 12 && n.startsWith('52') ? n.slice(2) : n, o = [];
+      if (n.length < 10) o.push('numero.eq.' + Number(n));
+      if (n.length > 3 && q[0] !== '#') o.push('telefono.like.*' + tel + '*');
+      return o.length ? '&or=(' + o.join() + ')' : '&numero=eq.0';
+    }
+    const V = { a: 'aáàäâ', e: 'eéèëê', i: 'iíìïî', o: 'oóòöô', u: 'uúùüû', n: 'nñ' };
+    const patron = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().replace(/\s+/g, ' ').replace(/[aeioun]/g, c => '[' + V[c] + ']');
+    return patron ? '&cliente=imatch.' + encodeURIComponent(patron) : '&numero=eq.0';
+  }
+  function filtros() {
+    if (tab !== 'cerrados') return '';
+    const [de, a] = rango();
+    return busqueda() + ($('fEstado').value ? '&estado=eq.' + $('fEstado').value : '')
+      + (de ? '&cerrado_en=gte.' + empieza(de) : '') + (a ? '&cerrado_en=lt.' + empieza(mover(a, 1)) : '');
+  }
+  // Cuántos son y cuánto suman los cobrados. Va aparte para no detener la lista.
+  async function sumar() {
+    const mio = turno, f = filtros(), LOTE = 500;
+    if (!f) { $('corte').hidden = true; return; }
+    let n = 0, cobrados = 0, centavos = 0, r;
+    do {
+      r = await sesion.api('/rest/v1/pedidos?select=total,estado&' + TABS.cerrados[1] + ',id' + f + '&limit=' + LOTE + '&offset=' + n);
+      if (mio !== turno) return;
+      for (const p of r) if (p.estado === 'entregado') { cobrados++; centavos += Math.round(p.total * 100); }
+      n += r.length;
+    } while (r.length === LOTE);
+    $('corte').hidden = !n;
+    $('corteN').textContent = n + (n === 1 ? ' pedido' : ' pedidos');
+    $('corteTotal').textContent = cobrados ? pesos(centavos / 100) : '';
+    $('corteTexto').textContent = cobrados ? cobrados + (cobrados === 1 ? ' entregado y pagado' : ' entregados y pagados') : '';
+  }
+  async function filtrar() {
+    $('avisoPedido').textContent = $('errorPedidos').textContent = '';
+    try { if (await cargar()) pintar(); } catch (e) { $('errorPedidos').textContent = e.message; }
+  }
+
   async function cargar(mas) {
     const mio = ++turno, desde = mas ? lista.length : 0;
     const [pagina, pend] = await Promise.all([
-      sesion.api('/rest/v1/pedidos?select=' + CAMPOS + '&' + TABS[tab][1] + '&limit=' + (POR_PAGINA + 1) + '&offset=' + desde),
+      sesion.api('/rest/v1/pedidos?select=' + CAMPOS + '&' + TABS[tab][1] + ',id' + filtros() + '&limit=' + (POR_PAGINA + 1) + '&offset=' + desde),
       sesion.api('/rest/v1/pedidos?select=id&estado=eq.por_confirmar')
     ]);
     if (mio !== turno) return false;      // cambió de pestaña mientras cargaba
@@ -36,7 +99,10 @@
       onclick: async () => { tab = id; lista = []; $('avisoPedido').textContent = ''; await refrescar(); } }, nombre + (id === 'nuevos' && nuevos ? ' (' + nuevos + ')' : ''))));
     $('listaPedidos').replaceChildren(...lista.map(tarjeta));
     $('sinPedidos').hidden = lista.length > 0;
-    $('sinPedidos').textContent = TABS[tab][2];
+    $('sinPedidos').textContent = filtros() ? 'Ningún pedido cerrado coincide.' : TABS[tab][2];
+    $('filtrosPedidos').hidden = tab !== 'cerrados';
+    $('quitarFiltros').hidden = !$('buscarPedido').value && !$('fEstado').value && !$('fFecha').value;
+    if (tab === 'cerrados') sumar().catch(() => { $('corte').hidden = true; }); else $('corte').hidden = true;
     $('masPedidos').hidden = !hayMas;
   }
   async function refrescar(mas) {
@@ -121,6 +187,7 @@
     return el('li', { clase: 'tarjeta pedido' },
       el('header', {}, el('h2', {}, '#' + p.numero + ' ' + (p.cliente || 'Datos borrados')), el('span', { clase: 'etiqueta', 'data-estado': estado }, NOMBRE[estado])),
       el('p', { clase: 'linea suave' }, estado === 'por_confirmar' ? 'Vence ' + cuando(p.vence) : 'Apartado ' + cuando(p.creado)),
+      p.cerrado_en ? el('p', { clase: 'linea suave' }, 'Cerrado ' + cuando(p.cerrado_en)) : null,
       el('ul', { clase: 'piezas' }, ...p.pedido_items.sort((a, b) => a.id - b.id).map(i => el('li', {},
         el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, [i.color, i.talla].filter(Boolean).join(', '))), el('span', {}, pesos(i.precio * i.cantidad))))),
       el('p', { clase: 'total' }, el('span', {}, 'Total', ['confirmado', 'entregado', 'cancelado'].includes(estado) && (p.pagado || estado !== 'cancelado')
@@ -149,6 +216,15 @@
       listo = true;
       $('actualizarPedidos').addEventListener('click', () => refrescar());
       $('masPedidos').addEventListener('click', () => refrescar(true));
+      let espera = null;
+      $('buscarPedido').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(filtrar, 350); });
+      $('fFecha').addEventListener('change', () => { $('rangoFechas').hidden = $('fFecha').value !== 'otras'; });
+      for (const id of ['fEstado', 'fFecha', 'fDesde', 'fHasta']) $(id).addEventListener('change', filtrar);
+      $('quitarFiltros').addEventListener('click', () => {
+        for (const id of ['buscarPedido', 'fEstado', 'fFecha', 'fDesde', 'fHasta']) $(id).value = '';
+        $('rangoFechas').hidden = true;
+        filtrar();
+      });
       setInterval(revisar, 60000);
       document.addEventListener('visibilitychange', revisar);
     },

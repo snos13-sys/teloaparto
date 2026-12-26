@@ -114,6 +114,18 @@
 .etiqueta[data-estado=confirmado], .etiqueta[data-estado=entregado] { background: #d5f2e3; color: #0b5d3b; }
 .etiqueta[data-estado=cancelado], .etiqueta[data-estado=vencido] { background: #fbdcd9; color: #8f1d14; }
 
+#filtrosPedidos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+#filtrosPedidos > * { margin: 0; min-width: 0; }
+#buscarPedido, #rangoFechas { grid-column: 1 / -1; }
+#rangoFechas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#rangoFechas label { margin: 0; min-width: 0; }
+#rangoFechas input { min-width: 0; -webkit-appearance: none; appearance: none; }
+#quitarFiltros { justify-self: start; }
+#corte { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
+#corte span { text-align: right; }
+#corteTotal { display: block; font-size: 1.25rem; }
+#corte small { color: var(--suave); }
+
 /* Ajustes */
 #fAjustes { padding-bottom: 130px; }
 .logo-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
