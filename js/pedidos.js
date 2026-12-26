@@ -9,7 +9,7 @@
     cerrados: ['Cerrados', 'cerrado_en=not.is.null&order=cerrado_en.desc', 'Todavía no hay pedidos cerrados.']
   };
   const POR_PAGINA = 30;
-  let sesion, tienda, tab = 'nuevos', lista = [], hayMas = false, nuevos = 0, turno = 0;
+  let sesion, tienda, tab = 'nuevos', lista = [], hayMas = false, cuentas = { nuevos: 0, curso: 0 }, turno = 0;
 
   const cuando = iso => new Date(iso).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tienda.zona || undefined });
 
@@ -78,25 +78,31 @@
 
   async function cargar(mas) {
     const mio = ++turno, desde = mas ? lista.length : 0;
-    const [pagina, pend] = await Promise.all([
+    const [pagina, abiertos] = await Promise.all([
       sesion.api('/rest/v1/pedidos?select=' + CAMPOS() + '&' + TABS[tab][1] + ',id' + filtros() + '&limit=' + (POR_PAGINA + 1) + '&offset=' + desde),
-      sesion.api('/rest/v1/pedidos?select=id&estado=eq.por_confirmar')
+      sinCerrar()
     ]);
     if (mio !== turno) return false;      // cambió de pestaña mientras cargaba
     hayMas = pagina.length > POR_PAGINA;
     lista = (mas ? lista : []).concat(pagina.slice(0, POR_PAGINA));
-    contar(pend.length);
+    contar(abiertos);
     return true;
   }
-  function contar(n) {
-    nuevos = n;
-    $('nPedidos').textContent = n;
-    $('nPedidos').hidden = !n;
+  // Los números de las pestañas. El globo de Pedidos solo cuenta los por confirmar, que son los que vencen.
+  async function sinCerrar() {
+    const r = await sesion.api('/rest/v1/pedidos?select=estado&cerrado_en=is.null');
+    const n = (...es) => r.filter(p => es.includes(p.estado)).length;
+    return { nuevos: n('por_confirmar'), curso: n('confirmado', 'entregado') };
+  }
+  function contar(c) {
+    cuentas = c;
+    $('nPedidos').textContent = c.nuevos;
+    $('nPedidos').hidden = !c.nuevos;
   }
 
   function pintar() {
     $('tabsPedidos').replaceChildren(...Object.entries(TABS).map(([id, [nombre]]) => el('button', { type: 'button', clase: 'tab', 'aria-pressed': String(id === tab),
-      onclick: async () => { tab = id; lista = []; $('avisoPedido').textContent = ''; await refrescar(); } }, nombre + (id === 'nuevos' && nuevos ? ' (' + nuevos + ')' : ''))));
+      onclick: async () => { tab = id; lista = []; $('avisoPedido').textContent = ''; await refrescar(); } }, nombre + (cuentas[id] ? ' (' + cuentas[id] + ')' : ''))));
     $('listaPedidos').replaceChildren(...lista.map(tarjeta));
     $('sinPedidos').hidden = lista.length > 0;
     $('sinPedidos').textContent = filtros() ? 'Ningún pedido cerrado coincide.' : TABS[tab][2];
@@ -208,9 +214,9 @@
   async function revisar() {
     if (document.hidden || !sesion || !sesion.hay() || ['pendiente', 'rechazada'].includes(tienda.estado)) return;
     try {
-      const n = (await sesion.api('/rest/v1/pedidos?select=id&estado=eq.por_confirmar')).length;
+      const c = await sinCerrar();
       const libre = !$('pedidos').hidden && !$('listaPedidos').querySelector('textarea, .pregunta, .historial:not([hidden])');
-      if (n !== nuevos && libre) { if (await cargar()) pintar(); } else contar(n);
+      if ((c.nuevos !== cuentas.nuevos || c.curso !== cuentas.curso) && libre) { if (await cargar()) pintar(); } else contar(c);
     } catch (e) { /* se intenta en la siguiente vuelta */ }
   }
 

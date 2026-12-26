@@ -217,3 +217,5 @@
 #verDesc b { color: var(--tinta); }
 .importe { flex: none; text-align: right; }
 .importe s { display: block; color: var(--suave); }
+/* Con sus números, las tres pestañas de Pedidos deben caber en un celular angosto. */
+@media (max-width: 430px) { #tabsPedidos { gap: 5px; } #tabsPedidos .tab { padding-inline: 9px; font-size: clamp(.82rem, 3.9vw, 1rem); white-space: nowrap; } }
