@@ -8,6 +8,8 @@
 .hero h1 { margin: 0; max-width: 11em; font-size: clamp(2.4rem, 9.5vw, 4.25rem); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
 .hero-cuerpo > div > p { max-width: 30em; margin: 20px 0 28px; font-size: 1.125rem; }
 .claro { background: #fff; border-color: #fff; color: var(--marca); padding: 14px 24px; }
+.contorno { background: transparent; border-color: #fff; color: #fff; padding: 14px 24px; box-shadow: none; }
+.hero-botones { display: flex; flex-wrap: wrap; gap: 12px; }
 .hero :focus-visible { outline-color: #fff; }
 figure { margin: 0; justify-self: center; width: min(100%, 340px); }
 figcaption { margin-top: 20px; text-align: center; font-size: .9rem; }
