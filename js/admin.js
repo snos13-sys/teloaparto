@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, el, mostrar, conBoton, fecha, ligaWa } = window.TLA;
+  const { crearSesion, $, el, mostrar, conBoton, fecha, ligaWa, ErrorApi } = window.TLA;
   const sesion = crearSesion('tla_admin');
   const NOMBRES = { pendiente: 'Pendiente', prueba: 'En prueba', activa: 'Activa', suspendida: 'Suspendida', rechazada: 'Rechazada' };
   let factor = null, planes = [], datos = new Map();
@@ -58,6 +58,24 @@
     mostrar('portal');
   }
 
+  // ------------------------------------------------------------ página propia de cada tienda (<dirección>/index.html)
+  // La arma la función publicar-tienda de Supabase. avisos guarda cómo salió, para enseñarlo al volver a pintar.
+  const avisos = new Map();
+  const TARDA = 'Lista. Tarda unos minutos en verse.';
+  async function pagina(datos) {
+    try { return await sesion.api('/functions/v1/publicar-tienda', { metodo: 'POST', datos }); }
+    catch (e) {
+      if (e.estado === 404) throw new ErrorApi('Falta poner la función publicar-tienda en Supabase.', e.codigo, 404);
+      throw e;
+    }
+  }
+  const tienePagina = slug => fetch(slug + '/index.html', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok, () => false);
+  // Lo de la tienda ya quedó guardado: si la página falla, solo se avisa y se puede repetir.
+  async function sinDetener(id, datos) {
+    try { await pagina(datos); avisos.set(id, { texto: datos.accion === 'eliminar' ? 'Quitada. Tarda unos minutos.' : TARDA }); }
+    catch (e) { avisos.set(id, { error: 'La tienda quedó guardada, pero su página no se actualizó. ' + (e instanceof ErrorApi ? e.message : 'Algo falló.') }); }
+  }
+
   const faltan = f => Math.round((new Date(f + 'T00:00') - new Date(new Date().toDateString())) / 864e5);
   const plazo = f => { const n = faltan(f); return n < 0 ? 'Venció' : n === 0 ? 'Vence hoy' : n <= 5 ? 'Faltan ' + n + (n === 1 ? ' día' : ' días') : ''; };
 
@@ -67,6 +85,8 @@
     const plan = planes.find(p => p.id === t.plan_id);
     const aprobada = !['pendiente', 'rechazada'].includes(t.estado);
     const d = datos.get(t.id), avisoPlazo = aprobada && t.vence && t.estado !== 'suspendida' ? plazo(t.vence) : '';
+    const aviso = avisos.get(t.id) || {}, estadoPagina = el('span', {}, aviso.texto || '…');
+    if (aprobada && !aviso.texto) tienePagina(t.slug).then(si => { estadoPagina.textContent = si ? 'Publicada' : t.estado === 'suspendida' ? 'Sin página, está suspendida' : 'Falta publicarla'; });
     const ficha = el('dl', {},
       dato('Giro', t.giro), dato('Contacto', t.contacto), dato('Correo', t.correo),
       dato('WhatsApp', el('a', { href: ligaWa(t.whatsapp, 'Hola ' + t.contacto + ', te escribo de teloaparto por tu tienda "' + t.nombre + '".'), target: '_blank', rel: 'noopener' }, t.whatsapp)),
@@ -78,6 +98,7 @@
       aprobada && d ? dato('Pedidos', d.pedidos_30 + ' en 30 días' + (d.ultimo_pedido ? '. Último: ' + new Date(d.ultimo_pedido).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '')) : null,
       aprobada && d && 'reportes' in d ? dato('Reportes', d.reportes ? 'Activados' : 'Apagados') : null,
       aprobada && d && 'impresion' in d ? dato('Impresión', d.impresion ? 'Activada' : 'Apagada') : null,
+      aprobada ? dato('Página', estadoPagina) : null,
       t.notas ? dato('Notas', t.notas) : null,
       t.motivo ? dato('Motivo', t.motivo) : null);
     const caja = el('article', { clase: 'tarjeta' },
@@ -89,7 +110,15 @@
   function acciones(t, aprobada) {
     const caja = el('div', {});
     const cerrar = () => caja.replaceChildren(botones, avisoRep);
-    const d = datos.get(t.id), avisoRep = el('p', { clase: 'error-rep', role: 'alert' });
+    const pausa = t.estado === 'suspendida', fallo = (avisos.get(t.id) || {}).error;
+    const pag = el('button', { type: 'button', onclick: () => conBoton(pag, avisoRep, async () => {
+      await pagina(pausa ? { accion: 'eliminar', id: t.id } : { accion: 'publicar', ids: [t.id] });
+      avisos.set(t.id, { texto: pausa ? 'Quitada. Tarda unos minutos.' : TARDA });
+      await listar();
+    }) }, pausa ? 'Quitar página' : fallo ? 'Reintentar página' : 'Actualizar página');
+    // Suspendida no debe tener página: el botón solo sale si se quedó una.
+    if (pausa && !fallo) { pag.hidden = true; if (!avisos.has(t.id)) tienePagina(t.slug).then(si => { pag.hidden = !si; }); }
+    const d = datos.get(t.id), avisoRep = el('p', { clase: 'error-rep', role: 'alert' }, (avisos.get(t.id) || {}).error);
     // Adicionales por tienda: solo salen si la base ya los tiene.
     const adicional = (clave, texto) => {
       if (!(aprobada && d && clave in d)) return null;
@@ -97,7 +126,7 @@
       return b;
     };
     const botones = aprobada ? el('div', { clase: 'botones' },
-      el('button', { type: 'button', onclick: editar }, 'Editar'), adicional('reportes', 'reportes'), adicional('impresion', 'impresión'),
+      el('button', { type: 'button', onclick: editar }, 'Editar'), adicional('reportes', 'reportes'), adicional('impresion', 'impresión'), pag,
       t.estado === 'suspendida' ? el('button', { type: 'button', clase: 'principal', onclick: () => cambiar('activa') }, 'Reactivar')
         : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender')) : el('div', { clase: 'botones' },
       el('button', { type: 'button', clase: 'principal', onclick: aprobar }, 'Aprobar'),
@@ -111,7 +140,11 @@
       }, ...campos, aviso, el('div', { clase: 'botones' }, ok, el('button', { type: 'button', onclick: cerrar }, 'Volver'))));
     }
 
-    const guardar = c => sesion.rpc('admin_guardar', { p_id: t.id, p_estado: t.estado, p_plan: t.plan_id, p_vence: t.vence, p_notas: t.notas || '', ...c });
+    async function guardar(c) {
+      await sesion.rpc('admin_guardar', { p_id: t.id, p_estado: t.estado, p_plan: t.plan_id, p_vence: t.vence, p_notas: t.notas || '', ...c });
+      const ahora = (c.p_estado || t.estado) === 'suspendida';
+      if (ahora !== (t.estado === 'suspendida')) await sinDetener(t.id, ahora ? { accion: 'eliminar', id: t.id } : { accion: 'publicar', ids: [t.id] });
+    }
 
     function cambiar(estado) {
       const no = estado === 'suspendida';
@@ -143,14 +176,20 @@
       const dias = el('input', { type: 'number', value: 30, min: 1, max: 365, required: true, inputMode: 'numeric' });
       formulario([el('label', {}, 'Dirección: teloaparto.com.mx/', slug), el('label', {}, 'Plan', plan), el('label', {}, 'Días de prueba', dias)],
         'Aprobar tienda', 'principal',
-        () => sesion.rpc('admin_aprobar', { p_id: t.id, p_plan: Number(plan.value), p_dias: Number(dias.value), p_slug: slug.value }));
+        async () => {
+          await sesion.rpc('admin_aprobar', { p_id: t.id, p_plan: Number(plan.value), p_dias: Number(dias.value), p_slug: slug.value });
+          await sinDetener(t.id, { accion: 'publicar', ids: [t.id] });
+        });
       slug.focus();
     }
 
     function rechazar() {
       const motivo = el('textarea', { required: true, minLength: 3, maxLength: 300, rows: 2 });
       formulario([el('label', {}, 'Motivo (lo ve el dueño)', motivo)], 'Rechazar solicitud', 'peligro',
-        () => sesion.rpc('admin_rechazar', { p_id: t.id, p_motivo: motivo.value }));
+        async () => {
+          await sesion.rpc('admin_rechazar', { p_id: t.id, p_motivo: motivo.value });
+          if (await tienePagina(t.slug)) await sinDetener(t.id, { accion: 'eliminar', id: t.id });
+        });
       motivo.focus();
     }
 
@@ -176,7 +215,15 @@
     });
   });
   document.querySelectorAll('[data-salir]').forEach(b => b.addEventListener('click', async () => { await sesion.salir(); location.reload(); }));
-  $('actualizar').addEventListener('click', abrir);
+  $('actualizar').addEventListener('click', () => { avisos.clear(); $('avisoTodas').textContent = ''; $('errorTodas').textContent = ''; abrir(); });
+  $('todas').addEventListener('click', () => conBoton($('todas'), $('errorTodas'), async () => {
+    $('avisoTodas').textContent = 'Actualizando…';
+    try {
+      const r = await pagina({ accion: 'publicar' });
+      $('avisoTodas').textContent = r.cambios ? 'Listo. Los cambios tardan unos minutos en verse.' : 'Todas estaban al día.';
+      $('errorTodas').textContent = r.problemas.join(' ');
+    } catch (e) { $('avisoTodas').textContent = ''; throw e; }
+  }));
   $('reintentar').addEventListener('click', abrir);
 
   abrir();

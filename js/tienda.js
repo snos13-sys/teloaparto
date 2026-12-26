@@ -1,7 +1,9 @@
 // Página pública de una tienda: catálogo, producto, carrito y apartado. No pide cuenta.
 (function () {
   const { $, el, conBoton, ErrorApi, publico, ligaWa, tema, medidas, zoom, DIAS, hora, resumenHorario, SUPABASE_URL } = window.TLA;
-  let slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
+  // Sirve igual en /tienda (404.html) y en /tienda/ (su página propia).
+  const camino = location.pathname.replace(/\/(index\.html)?$/, ''), raiz = camino.slice(0, camino.lastIndexOf('/') + 1);
+  let slug = decodeURIComponent(camino.slice(raiz.length)).toLowerCase();
   const urlFoto = r => SUPABASE_URL + '/storage/v1/object/public/fotos/' + r;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
   const piezas = n => n + (n === 1 ? ' pieza' : ' piezas');
@@ -19,7 +21,7 @@
   function mudar() {
     if (t.slug && t.slug !== slug) {
       slug = t.slug; K = llaves(slug);
-      history.replaceState(history.state, '', new URL(slug, document.baseURI).pathname + location.search + location.hash);
+      history.replaceState(history.state, '', raiz + slug + location.search + location.hash);
     }
     for (const s of t.anteriores || []) {
       const v = llaves(s), suyos = leer(v.pedidos, []);
