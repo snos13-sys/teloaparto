@@ -208,3 +208,10 @@
 .r-lista i { display: block; height: 6px; margin-top: 6px; border-radius: 0 4px 4px 0; background: var(--boton, var(--marca)); }
 .r-nota { margin-top: 32px; font-size: .9rem; }
 @media (min-width: 560px) { .r-fichas { grid-template-columns: repeat(4, auto); } }
+
+/* Descuento */
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; }
+.dos input { min-width: 0; width: 100%; }
+.off { display: inline-block; padding: 1px 7px; border-radius: 4px; background: #0b7a43; color: #fff; font-size: .85rem; font-weight: 700; white-space: nowrap; }
+#verDesc s, .producto-datos s { color: var(--suave); }
+#verDesc b { color: var(--tinta); }

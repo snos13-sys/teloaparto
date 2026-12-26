@@ -33,13 +33,15 @@
 
   // ------------------------------------------------------------ para quién es
   // Va en la liga (#mujer), para que la tienda pueda compartir esa sección.
-  const GENEROS = { mujer: 'Mujer', hombre: 'Hombre', unisex: 'Unisex', nina: 'Niña', nino: 'Niño' };
+  const GENEROS = { mujer: 'Mujer', hombre: 'Hombre', unisex: 'Unisex', nina: 'Niña', nino: 'Niño', ofertas: 'Ofertas' };
   const PALABRAS = { mujer: 'mujer', mujeres: 'mujer', dama: 'mujer', damas: 'mujer', hombre: 'hombre', hombres: 'hombre', caballero: 'hombre', caballeros: 'hombre', unisex: 'unisex', nina: 'nina', ninas: 'nina', nino: 'nino', ninos: 'nino' };
   let para = '', enCat = false;
   const casa = () => '#' + para;
   // Unisex sale también en Mujer y en Hombre. Lo que no está marcado solo sale en Todo.
-  const cumple = (p, g) => !g || p.genero === g || (p.genero === 'unisex' && (g === 'mujer' || g === 'hombre'));
-  const generosHay = () => { const r = Object.keys(GENEROS).filter(g => t.productos.some(p => cumple(p, g))); return r.length > 1 ? r : []; };
+  // Ofertas usa la misma fila de botones y su propia liga (#ofertas).
+  const rebaja = v => v.antes > v.precio, enOferta = p => p.variantes.some(v => rebaja(v) && v.hay > 0);
+  const cumple = (p, g) => g === 'ofertas' ? enOferta(p) : !g || p.genero === g || (p.genero === 'unisex' && (g === 'mujer' || g === 'hombre'));
+  const generosHay = () => { const r = Object.keys(GENEROS).filter(g => g !== 'ofertas' && t.productos.some(p => cumple(p, g))); return [...(t.productos.some(enOferta) ? ['ofertas'] : []), ...(r.length > 1 ? r : [])]; };
   // "playera de hombre" = playera + Hombre. Solo si la búsqueda trae una de esas palabras.
   function leerBusqueda(q) {
     const ps = q.split(/\s+/).filter(Boolean), gs = [...new Set(ps.map(x => PALABRAS[x]).filter(Boolean))];
@@ -161,7 +163,7 @@
   }
   function pintarGeneros() {
     const hay = generosHay();
-    $('generos').replaceChildren(...(hay.length ? ['', ...hay] : []).map(g => el('button', { type: 'button', clase: 'chip', value: g, onclick: () => elegirPara(g) }, GENEROS[g] || 'Todo')));
+    $('generos').replaceChildren(...(hay.length ? ['', ...hay] : []).map(g => el('button', { type: 'button', clase: 'chip' + (g === 'ofertas' ? ' ofertas' : ''), value: g, onclick: () => elegirPara(g) }, GENEROS[g] || 'Todo')));
   }
   function elegirPara(g) {
     // Si lo escribió en el buscador, manda el botón que acaba de tocar.
@@ -181,6 +183,9 @@
   const TALLAS = ['xxch', 'xch', 'xs', 'ch', 's', 'm', 'g', 'l', 'xg', 'xl', 'xxg', 'xxl', '2xl', '3xl'];
   const ordenTalla = x => { const i = TALLAS.indexOf(x.toLowerCase()); return i < 0 ? 99 : i; };
 
+  const off = p => el('span', { clase: 'off' }, p.descuento + '% OFF');
+  const tachado = n => el('s', {}, el('span', { clase: 'oculto-visual' }, 'Antes '), pesos(n));
+
   function tarjeta(p, color) {
     const libres = p.variantes.reduce((s, v) => s + Math.max(0, v.hay), 0), fs = fotosDe(p, color);
     const precios = p.variantes.map(v => v.precio), min = Math.min(...precios);
@@ -193,7 +198,8 @@
         fs[1] && conMouse ? el('img', { src: urlFoto(fs[1].mini), alt: '', loading: 'lazy', clase: 'segunda' }) : null,
         sello ? el('span', { clase: 'sello' + (!libres ? ' no' : libres <= 3 ? ' pocas' : '') }, sello) : null),
       el('span', { clase: 'nom' }, p.nombre),
-      el('b', {}, (Math.max(...precios) > min ? 'Desde ' : '') + pesos(min)),
+      libres && enOferta(p) ? el('span', { clase: 'oferta' }, off(p), tachado(p.variantes.find(v => v.precio === min).antes)) : null,
+      el('b', { clase: libres && enOferta(p) ? 'rebajado' : '' }, (Math.max(...precios) > min ? 'Desde ' : '') + pesos(min)),
       tonos.length ? el('span', { clase: 'tonos', 'aria-hidden': 'true' }, ...tonos.map(h => { const i = el('i'); i.style.background = h; return i; })) : null));
   }
   const conMouse = matchMedia('(hover: hover)').matches;
@@ -329,6 +335,11 @@
     const v = elegida(), hay = prod.variantes.some(x => x.hay > 0);
     const precios = prod.variantes.map(x => x.precio), min = Math.min(...precios);
     $('pPrecio').textContent = v ? pesos(v.precio) : (Math.max(...precios) > min ? 'Desde ' : '') + pesos(min);
+    const barata = v || prod.variantes.find(x => x.precio === min), of = hay && rebaja(barata);
+    $('pOferta').hidden = !of;
+    $('pOferta').replaceChildren(...(of ? [off(prod), tachado(barata.antes)] : []));
+    $('pHasta').hidden = !of || !prod.descuento_fin;
+    $('pHasta').textContent = of && prod.descuento_fin ? 'Oferta hasta el ' + new Date(prod.descuento_fin + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') + '.' : '';
     $('pQuedan').textContent = v && v.hay > 0 && v.hay <= 3 ? (v.hay === 1 ? 'Queda 1' : 'Quedan ' + v.hay) : '';
     $('agregar').disabled = !hay;
     $('agregar').textContent = hay ? 'Agregar al carrito' : 'Agotado';
@@ -428,7 +439,7 @@
       const mover = d => { avisos = []; x.n += d; if (x.n <= 0) carrito = carrito.filter(y => y !== x); guardarCarrito(); pintarCarrito(); };
       return el('li', {},
         f ? el('img', { src: urlFoto(f.mini), alt: '' }) : el('span', { clase: 'inicial', 'aria-hidden': 'true' }, p.nombre[0]),
-        el('div', { clase: 'linea-datos' }, el('b', {}, p.nombre), el('span', { clase: 'suave' }, nombreVar(v)), el('span', {}, pesos(v.precio * x.n))),
+        el('div', { clase: 'linea-datos' }, el('b', {}, p.nombre), el('span', { clase: 'suave' }, nombreVar(v)), el('span', {}, pesos(v.precio * x.n), rebaja(v) ? ' ' : null, rebaja(v) ? tachado(v.antes * x.n) : null)),
         el('div', { clase: 'cantidad' },
           el('button', { type: 'button', 'aria-label': (x.n === 1 ? 'Quitar ' : 'Una menos de ') + nombre, onclick: () => mover(-1) }, '−'),
           el('span', { 'aria-label': piezas(x.n) }, x.n),

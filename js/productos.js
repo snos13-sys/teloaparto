@@ -14,6 +14,7 @@
   const nomGenero = g => (GENEROS.find(x => x[0] === g) || [])[1] || '';
 
   let conGenero = true;                        // false si la base todavía no tiene el SQL 12
+  let conDesc = true;                          // false si la base todavía no tiene el SQL 15
   let marcando = false, marcados = new Set(), vistos = [];  // para marcar varios productos a la vez
   let sesion, tienda, lista = [], cats = [], guias = [], ed = null, sucio = false, buscando = '';
 
@@ -25,14 +26,36 @@
     return tienda.prefijo + n;
   }
 
+  // ------------------------------------------------------------ descuento
+  // Mismo redondeo que precio_final() en la base, que es la que cobra. Vale hasta el último día, con la fecha de la tienda.
+  const hoyTienda = () => new Date().toLocaleDateString('en-CA', { timeZone: tienda.zona });
+  const vigente = (d, fin) => !!d && (!fin || fin >= hoyTienda());
+  const rebajado = (precio, d) => Math.min(precio, Math.max(1, Math.round(Math.round(precio * 100) * (100 - d) / 10000)));
+  const fechaLarga = f => new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const leerDesc = () => { const x = $('p-descuento').value.replace(/[%\s]/g, ''); return !x ? null : /^\d{1,2}$/.test(x) && Number(x) >= 1 && Number(x) <= 90 ? Number(x) : NaN; };
+  const enOferta = (precio, d) => [el('span', { clase: 'off' }, d + '% OFF'), ' ', el('s', {}, pesos(precio)), ' ', el('b', {}, pesos(rebajado(precio, d)))];
+
+  // Enseña cómo lo va a ver el cliente mientras escribe.
+  function pintarDesc() {
+    const d = leerDesc(), precio = numero($('p-precio').value), fin = $('p-descFin').value;
+    $('filaDescFin').hidden = d === null;
+    const v = $('verDesc');
+    if (d === null) v.replaceChildren('Vacío, se vende al precio normal.');
+    else if (Number.isNaN(d)) v.replaceChildren('Escribe un número del 1 al 90, sin decimales.');
+    else if (!vigente(d, fin)) v.replaceChildren('Este descuento terminó el ' + fechaLarga(fin) + '. Cambia la fecha para usarlo otra vez.');
+    else if (!(precio > 0)) v.replaceChildren('Escribe el precio normal para ver cómo queda.');
+    else v.replaceChildren('Tu cliente verá: ', ...enOferta(precio, d), $('p-otroPrecio').checked ? '. También baja el precio de las tallas o colores que cuestan distinto.' : '');
+  }
+
   // ------------------------------------------------------------ lista
   async function cargar() {
     const conGuias = 'portada' in tienda;      // la base ya tiene el SQL 08
-    const pedir = () => sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') + (conGenero ? 'genero,' : '') + (conCodigo() ? 'codigo,' : '') +
+    const pedir = () => sesion.api('/rest/v1/productos?select=id,nombre,descripcion,precio,visible,categoria_id,actualizado,' + (conGuias ? 'guia_id,' : '') + (conGenero ? 'genero,' : '') + (conCodigo() ? 'codigo,' : '') + (conDesc ? 'descuento,descuento_fin,' : '') +
         'variantes(id,talla,color,color_hex,precio,existencia,apartado,orden),fotos(id,color,ruta,ruta_mini,orden)&order=creado.desc');
     [cats, lista, guias] = await Promise.all([
       sesion.api('/rest/v1/categorias?select=id,nombre,orden&order=orden,nombre'),
-      pedir().catch(e => { if (!conGenero || e.codigo !== '42703') throw e; conGenero = false; return pedir(); }),
+      pedir().catch(e => { if (e.codigo !== '42703') throw e; conDesc = false; return pedir(); })
+        .catch(e => { if (!conGenero || e.codigo !== '42703') throw e; conGenero = false; return pedir(); }),
       conGuias ? sesion.api('/rest/v1/guias?select=id,nombre&order=nombre') : []
     ]);
     for (const p of lista) { p.variantes.sort((a, b) => a.orden - b.orden); p.fotos.sort((a, b) => a.orden - b.orden || a.id - b.id); }
@@ -113,7 +136,7 @@
         el('span', { clase: 'producto-datos' },
           el('b', {}, p.nombre),
           p.codigo ? el('span', { clase: 'suave' }, 'Código ' + p.codigo) : null,
-          el('span', {}, pesos(p.precio) + (cat ? ' · ' + cat.nombre : '') + (p.genero ? ' · ' + nomGenero(p.genero) : '')),
+          el('span', {}, ...(vigente(p.descuento, p.descuento_fin) ? enOferta(p.precio, p.descuento) : [pesos(p.precio)]), (cat ? ' · ' + cat.nombre : '') + (p.genero ? ' · ' + nomGenero(p.genero) : '')),
           el('span', { clase: libres ? 'suave' : 'agotado' }, (libres ? libres + (libres === 1 ? ' disponible' : ' disponibles') : 'Agotado') + (apart ? ' · ' + apart + ' en apartado' : '')),
           p.visible ? null : el('span', { clase: 'etiqueta' }, 'Oculto'))),
       el('span', { clase: 'producto-accion' }, ojo, aviso));
@@ -179,6 +202,9 @@
     ed.codigoIni = p ? p.codigo : conCodigo() ? codigoNuevo() : '';
     $('p-codigo').value = ed.codigoIni || '';
     $('p-precio').value = p ? p.precio : '';
+    $('filaDesc').hidden = !conDesc;
+    $('p-descuento').value = (p && p.descuento) || '';
+    $('p-descFin').value = ed.finIni = (p && p.descuento_fin) || '';
     $('p-visible').checked = p ? p.visible : true;
     $('p-otroPrecio').checked = vs.some(v => v.precio !== null);
     $('p-borrar').hidden = !p;
@@ -193,6 +219,7 @@
     pintarVariantes();
     pintarFotos();
     contarDesc();
+    pintarDesc();
     sucio = false;
     return true;
   }
@@ -409,6 +436,9 @@
     const nombre = $('p-nombre').value.trim(), precio = numero($('p-precio').value);
     if (!nombre) fallo('Escribe el nombre del producto.', 'p-nombre');
     if (!(precio > 0)) fallo('Escribe un precio mayor a cero.', 'p-precio');
+    const descuento = leerDesc(), fin = descuento ? $('p-descFin').value : '';
+    if (conDesc && Number.isNaN(descuento)) fallo('El descuento va de 1 a 90 por ciento, sin decimales.', 'p-descuento');
+    if (conDesc && fin && fin !== ed.finIni && fin < hoyTienda()) fallo('La fecha en que termina el descuento ya pasó.', 'p-descFin');
     if (!$('nuevaCat').hidden && $('p-catNueva').value.trim()) await crearCat();
     // Tallas o colores escritos sin darle Agregar: se agregan y se pide revisar las existencias.
     const antes = JSON.stringify(combinaciones());
@@ -440,6 +470,7 @@
     const codigo = !conCodigo() ? undefined : cod !== ed.codigoIni ? cod : ed.id ? undefined : '';
     const r = await guardarEnBase({
       id: ed.id, actualizado: ed.actualizado, nombre, codigo, descripcion: desc, precio,
+      ...(conDesc ? { descuento, descuento_fin: fin || null } : {}),
       categoria_id: Number($('p-cat').value) || null, visible: $('p-visible').checked, variantes });
     // Ya quedó guardado: si falla una foto, al reintentar solo sigue con lo que falta.
     ed.id = r.id; ed.actualizado = r.actualizado;
@@ -505,9 +536,10 @@
       $('verApartados').hidden = true;
       try { await guardar(); } finally { $('guardar').textContent = 'Guardar producto'; }
     }); });
-    for (const id of ['p-nombre', 'p-codigo', 'p-desc', 'p-precio', 'p-cat', 'p-guia', 'p-visible']) $(id).addEventListener('input', cambio);
+    for (const id of ['p-nombre', 'p-codigo', 'p-desc', 'p-precio', 'p-descuento', 'p-descFin', 'p-cat', 'p-guia', 'p-visible']) $(id).addEventListener('input', cambio);
     $('p-desc').addEventListener('input', contarDesc);
-    $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); });
+    for (const id of ['p-precio', 'p-descuento', 'p-descFin']) $(id).addEventListener('input', pintarDesc);
+    $('p-otroPrecio').addEventListener('change', () => { cambio(); pintarVariantes(); pintarDesc(); });
     const conEnter = (id, f) => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); f(); } });
     $('masTalla').addEventListener('click', masTalla); conEnter('p-talla', masTalla);
     $('masColor').addEventListener('click', masColor); conEnter('p-color', masColor);

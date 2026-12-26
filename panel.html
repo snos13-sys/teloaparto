@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css?v=4">
-<link rel="stylesheet" href="css/panel.css?v=14">
+<link rel="stylesheet" href="css/panel.css?v=15">
 </head>
 <body>
 <main class="hoja panel">
@@ -197,6 +197,10 @@
   <form id="fProducto" novalidate>
     <label>Nombre <input id="p-nombre" maxlength="80" autocomplete="off"></label>
     <label>Precio <input id="p-precio" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+    <div id="filaDesc" hidden>
+      <div class="dos"><label>Descuento % <small>(opcional)</small> <input id="p-descuento" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Sin descuento" aria-describedby="verDesc"></label>
+        <label id="filaDescFin" hidden>Último día <small>(opcional)</small> <input id="p-descFin" type="date"></label></div>
+      <p class="suave linea" id="verDesc" role="status"></p></div>
     <div id="filaCodigo" hidden><label>Código <input id="p-codigo" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <p class="suave linea">Se pone solo. Puedes escribir el tuyo, sin espacios. <a href="#ajustes/codigo">Cambiar el prefijo</a></p></div>
     <label for="p-cat">Categoría</label>
@@ -239,7 +243,7 @@
 <script src="js/config.js"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/fotos.js"></script>
-<script src="js/productos.js?v=6"></script>
+<script src="js/productos.js?v=7"></script>
 <script src="js/medidas.js?v=2"></script>
 <script src="js/guias.js?v=2"></script>
 <script src="js/pedidos.js?v=4"></script>

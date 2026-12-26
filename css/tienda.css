@@ -251,3 +251,17 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 
 .codigo { margin: 4px 0 0; color: var(--suave); font-size: .9rem; overflow-wrap: anywhere; }
+
+/* Descuento: el verde es fijo, no el color de la tienda, para que siempre resalte. */
+.oferta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.off { padding: 2px 8px; border-radius: 4px; background: #0b7a43; color: #fff; font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.oferta s, .linea-datos s { color: var(--suave); }
+.rebajado { display: block; font-size: 1.3rem; line-height: 1.25; }
+p.oferta { margin: 12px 0 0; }
+p.oferta[hidden] { display: none; }
+p.oferta .off { font-size: 1rem; }
+p.oferta s { font-size: 1.1rem; }
+p.oferta + .precio { font-size: 1.9rem; line-height: 1.2; }
+.hasta { margin: 4px 0 0; color: #0b5d3b; font-weight: 600; }
+#generos .ofertas { border-color: #0b7a43; color: #0b7a43; font-weight: 700; }
+#generos .ofertas[aria-pressed=true] { background: #0b7a43; border-color: #0b7a43; color: #fff; }
