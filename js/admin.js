@@ -15,7 +15,7 @@
         return;
       }
       if (sesion.nivel() !== 'aal2') { await pedirCodigo(); return; }
-      planes = await sesion.api('/rest/v1/planes?select=id,nombre,max_productos&order=id');
+      planes = await sesion.api('/rest/v1/planes?select=*&order=id');
       await listar();
     } catch (e) {
       if (e.codigo === 'sin_sesion') { $('error').textContent = e.message; mostrar('entrar'); return; }
@@ -81,6 +81,10 @@
 
   const dato = (nombre, valor) => el('div', { clase: 'dato' }, el('dt', {}, nombre), el('dd', {}, valor));
 
+  const miles = n => n.toLocaleString('es-MX');
+  // Los precios y las fotos solo salen si la base ya tiene el SQL 18.
+  const opcionPlan = p => el('option', { value: p.id }, p.nombre + (p.precio_mes ? ', $' + Number(p.precio_mes) : '') + ' (' + miles(p.max_productos) + ' productos' + (p.max_fotos_tienda ? ', ' + miles(p.max_fotos_tienda) + ' fotos' : '') + ')');
+
   function tarjeta(t) {
     const plan = planes.find(p => p.id === t.plan_id);
     const aprobada = !['pendiente', 'rechazada'].includes(t.estado);
@@ -94,7 +98,7 @@
       dato('Dirección', '/' + t.slug),
       aprobada && plan ? dato('Plan', plan.nombre) : null,
       aprobada && t.vence ? dato('Vence', el('span', {}, fecha(t.vence) + ' ', avisoPlazo ? el('span', { clase: 'etiqueta', 'data-estado': faltan(t.vence) < 0 ? 'suspendida' : 'pendiente' }, avisoPlazo) : null)) : null,
-      aprobada && d ? dato('Productos', d.productos + (plan ? ' de ' + plan.max_productos : '')) : null,
+      aprobada && d ? dato('Productos', d.productos + (plan ? ' de ' + miles(plan.max_productos) : '')) : null,
       aprobada && d ? dato('Pedidos', d.pedidos_30 + ' en 30 días' + (d.ultimo_pedido ? '. Último: ' + new Date(d.ultimo_pedido).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '')) : null,
       aprobada && d && 'reportes' in d ? dato('Reportes', d.reportes ? 'Activados' : 'Apagados') : null,
       aprobada && d && 'impresion' in d ? dato('Impresión', d.impresion ? 'Activada' : 'Apagada') : null,
@@ -154,10 +158,17 @@
 
     function editar() {
       const estado = el('select', {}, ...['prueba', 'activa', 'suspendida'].map(x => el('option', { value: x }, NOMBRES[x])));
-      const plan = el('select', {}, ...planes.map(p => el('option', { value: p.id }, p.nombre + ' (hasta ' + p.max_productos + ' productos)')));
+      const plan = el('select', {}, ...planes.map(opcionPlan));
       const vence = el('input', { type: 'date', value: t.vence || '' });
       const notas = el('textarea', { rows: 3, maxLength: 1000, value: t.notas || '' });
       estado.value = t.estado; plan.value = t.plan_id;
+      const avisoPlan = el('p', { clase: 'suave', role: 'status' });
+      plan.onchange = () => {
+        const p = planes.find(x => x.id === Number(plan.value)), d = datos.get(t.id);
+        if (!p || p.id === t.plan_id || !('reportes' in p)) return avisoPlan.replaceChildren();
+        avisoPlan.textContent = (p.reportes ? 'Al guardar se activan Reportes e Impresión.' : 'Al guardar se apagan Reportes e Impresión. Si le vas a dejar alguno, actívalo después.')
+          + (d && d.productos > p.max_productos ? ' Tiene ' + miles(d.productos) + ' productos: los conserva, pero no podrá agregar más.' : '');
+      };
       const mes = el('button', { type: 'button', onclick: () => {
         const base = vence.value && faltan(vence.value) > 0 ? new Date(vence.value + 'T12:00') : new Date();
         const dia = base.getDate();
@@ -165,14 +176,14 @@
         if (base.getDate() !== dia) base.setDate(0);          // 31 de enero + 1 mes = fin de febrero
         vence.value = base.toLocaleDateString('sv-SE');
       } }, 'Sumar un mes');
-      formulario([el('label', {}, 'Estado', estado), el('label', {}, 'Plan', plan), el('label', {}, 'Vence', vence), el('div', { clase: 'botones' }, mes), el('label', {}, 'Notas (solo las ves tú)', notas)],
+      formulario([el('label', {}, 'Estado', estado), el('label', {}, 'Plan', plan), avisoPlan, el('label', {}, 'Vence', vence), el('div', { clase: 'botones' }, mes), el('label', {}, 'Notas (solo las ves tú)', notas)],
         'Guardar', 'principal', () => guardar({ p_estado: estado.value, p_plan: Number(plan.value), p_vence: vence.value || null, p_notas: notas.value }));
       estado.focus();
     }
 
     function aprobar() {
       const slug = el('input', { value: t.slug, required: true, minLength: 3, maxLength: 40, autocapitalize: 'none', spellcheck: false });
-      const plan = el('select', {}, ...planes.map(p => el('option', { value: p.id }, p.nombre + ' (hasta ' + p.max_productos + ' productos)')));
+      const plan = el('select', {}, ...planes.map(opcionPlan));
       const dias = el('input', { type: 'number', value: 30, min: 1, max: 365, required: true, inputMode: 'numeric' });
       formulario([el('label', {}, 'Dirección: teloaparto.com.mx/', slug), el('label', {}, 'Plan', plan), el('label', {}, 'Días de prueba', dias)],
         'Aprobar tienda', 'principal',

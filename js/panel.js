@@ -34,7 +34,7 @@
     $('dato-horario').replaceChildren(...(Object.keys(t.horario || {}).length ? resumenHorario(t.horario).map(([d, h]) => el('span', {}, d + ': ' + h)) : ['Sin poner']));
     $('dato-plazo').textContent = t.dias + (t.dias === 1 ? ' día para confirmar' : ' días para confirmar');
     $('filaPlan').hidden = !aprobada;
-    $('dato-plan').textContent = t.plan + ', hasta ' + t.max_productos + ' productos';
+    $('dato-plan').textContent = t.plan + ', hasta ' + t.max_productos.toLocaleString('es-MX') + ' productos' + (t.fotos_tope ? ' y ' + t.fotos_tope.toLocaleString('es-MX') + ' fotos' : '');
     $('filaVence').hidden = !(aprobada && t.vence);
     if (t.vence) $('dato-vence').textContent = fecha(t.vence);
     tema(t.color);
