@@ -11,14 +11,14 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
-<link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/panel.css?v=13">
+<link rel="stylesheet" href="css/base.css?v=4">
+<link rel="stylesheet" href="css/panel.css?v=14">
 </head>
 <body>
 <main class="hoja panel">
 <header id="cabeza" hidden>
-  <div class="barra"><strong class="tienda" id="nombre"></strong><div class="opciones-panel" id="opciones"><button type="button" id="engrane" aria-label="Ajustes y sesión" aria-expanded="false" aria-controls="menuOpciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.4l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 13.8H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 7l-.06-.06A2 2 0 1 1 7.37 4.1l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    <div id="menuOpciones" hidden><a id="irAjustes" href="#ajustes">Ajustes</a><button type="button" id="salir">Cerrar sesión</button></div></div></div>
+  <div class="barra"><strong class="tienda" id="nombre"></strong><div class="opciones-panel" id="opciones"><button type="button" id="engrane" aria-label="Opciones: ajustes y sesión" aria-expanded="false" aria-controls="menuOpciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.4l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 13.8H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 7l-.06-.06A2 2 0 1 1 7.37 4.1l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <div id="menuOpciones" hidden><a id="irReportes" href="#reportes" hidden>Reportes</a><a id="irAjustes" href="#ajustes">Ajustes</a><button type="button" id="salir">Cerrar sesión</button></div></div></div>
   <nav id="menu" aria-label="Secciones"><a href="#pedidos">Pedidos <span class="globo" id="nPedidos" hidden></span></a><a href="#productos">Productos</a><a href="#tienda">Mi tienda</a></nav>
 </header>
 <section id="cargando" data-vista><p class="suave">Cargando…</p></section>
@@ -76,6 +76,31 @@
   <ul class="pedidos" id="listaPedidos"></ul>
   <p class="recuadro" id="sinPedidos" hidden></p>
   <button type="button" class="completo" id="masPedidos" hidden>Ver más</button>
+</section>
+<section id="reportes" data-vista hidden>
+  <div class="barra"><h1>Reportes</h1><button type="button" class="chico" id="actualizarReporte">Actualizar</button></div>
+  <select id="rPeriodo" aria-label="Periodo del reporte"><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="mes" selected>Este mes</option><option value="pasado">Mes pasado</option><option value="otras">Escoger fechas</option></select>
+  <div class="r-fechas" id="rFechas" hidden><label>Desde <input type="date" id="rDesde"></label><label>Hasta <input type="date" id="rHasta"></label></div>
+  <p class="error-chico" id="errorReporte" role="alert"></p>
+  <div id="reporte">
+    <div class="r-total"><span id="rTramo"></span><strong id="rTotal"></strong><p class="suave" id="rCompara"></p></div>
+    <dl class="r-fichas" id="rFichas"></dl>
+    <p class="recuadro" id="rVacio" hidden>No hay ventas en este periodo. Aquí se cuentan los pedidos entregados y pagados.</p>
+    <div id="rConDatos">
+      <h2 id="rTituloGrafica"></h2>
+      <p class="r-detalle" id="rDetalle"></p>
+      <div id="rGrafica"></div>
+      <details class="r-tabla"><summary>Ver en tabla</summary><table id="rTabla"></table></details>
+      <h2>Lo más vendido</h2>
+      <div class="tabs" id="rPor" role="group" aria-label="Agrupar lo más vendido"></div>
+      <ol class="r-lista" id="rLista"></ol>
+      <p class="suave" id="rSinLista" hidden></p>
+      <button type="button" class="chico" id="rTodos" hidden></button>
+      <h2>Descargar para Excel</h2>
+      <div class="botones"><button type="button" id="rBajarDias">Ventas por día</button><button type="button" id="rBajarItems">Ventas por producto</button></div>
+    </div>
+    <p class="suave r-nota">El corte de cada día se hace solo después de las 12 de la noche. Cuenta los pedidos entregados y pagados; una devolución o un pago quitado se resta el día en que lo registras. <span id="rCorte"></span></p>
+  </div>
 </section>
 <section id="ajustes" data-vista hidden>
   <a class="volver" href="#tienda">‹ Mi tienda</a>
@@ -219,6 +244,7 @@
 <script src="js/guias.js?v=2"></script>
 <script src="js/pedidos.js?v=4"></script>
 <script src="js/ajustes.js?v=4"></script>
-<script src="js/panel.js?v=6"></script>
+<script src="js/reportes.js"></script>
+<script src="js/panel.js?v=7"></script>
 </body>
 </html>

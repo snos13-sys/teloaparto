@@ -76,6 +76,7 @@
       aprobada && t.vence ? dato('Vence', el('span', {}, fecha(t.vence) + ' ', avisoPlazo ? el('span', { clase: 'etiqueta', 'data-estado': faltan(t.vence) < 0 ? 'suspendida' : 'pendiente' }, avisoPlazo) : null)) : null,
       aprobada && d ? dato('Productos', d.productos + (plan ? ' de ' + plan.max_productos : '')) : null,
       aprobada && d ? dato('Pedidos', d.pedidos_30 + ' en 30 días' + (d.ultimo_pedido ? '. Último: ' + new Date(d.ultimo_pedido).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '')) : null,
+      aprobada && d && 'reportes' in d ? dato('Reportes', d.reportes ? 'Activados' : 'Apagados') : null,
       t.notas ? dato('Notas', t.notas) : null,
       t.motivo ? dato('Motivo', t.motivo) : null);
     const caja = el('article', { clase: 'tarjeta' },
@@ -86,9 +87,11 @@
 
   function acciones(t, aprobada) {
     const caja = el('div', {});
-    const cerrar = () => caja.replaceChildren(botones);
+    const cerrar = () => caja.replaceChildren(botones, avisoRep);
+    const d = datos.get(t.id), avisoRep = el('p', { clase: 'error-rep', role: 'alert' });
+    const reportes = aprobada && d && 'reportes' in d ? el('button', { type: 'button', onclick: () => conBoton(reportes, avisoRep, async () => { await sesion.rpc('admin_reportes', { p_id: t.id, p_activo: !d.reportes }); await listar(); }) }, d.reportes ? 'Apagar reportes' : 'Activar reportes') : null;
     const botones = aprobada ? el('div', { clase: 'botones' },
-      el('button', { type: 'button', onclick: editar }, 'Editar'),
+      el('button', { type: 'button', onclick: editar }, 'Editar'), reportes,
       t.estado === 'suspendida' ? el('button', { type: 'button', clase: 'principal', onclick: () => cambiar('activa') }, 'Reactivar')
         : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender')) : el('div', { clase: 'botones' },
       el('button', { type: 'button', clase: 'principal', onclick: aprobar }, 'Aprobar'),

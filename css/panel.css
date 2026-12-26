@@ -162,3 +162,49 @@
 #g-prods .casilla { margin: 0; font-weight: 400; }
 #g-prods span { min-width: 0; overflow-wrap: anywhere; }
 #g-borrar { margin-top: 32px; }
+
+/* Reportes */
+#rPeriodo { margin-top: 16px; }
+.r-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.r-fechas label { margin: 0; min-width: 0; }
+.r-fechas input { min-width: 0; -webkit-appearance: none; appearance: none; }
+#reporte[aria-busy] { opacity: .55; }
+.r-total { margin-top: 24px; }
+.r-total span { font-weight: 600; }
+.r-total strong { display: block; font-size: 2.6rem; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.r-total p { margin: 4px 0 0; }
+.r-fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin-top: 20px; }
+.r-fichas > div { padding: 12px 0; border-top: 1px solid var(--linea); min-width: 0; }
+.r-fichas dt { color: var(--suave); font-size: .9rem; }
+.r-fichas dd { margin: 2px 0 0; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+.r-fichas small { display: block; font-size: .85rem; font-weight: 400; color: var(--suave); }
+.r-detalle { min-height: 3em; margin: 0 0 12px; }
+.r-detalle b, .r-detalle span { display: block; }
+.r-detalle b::first-letter { text-transform: uppercase; }
+#rGrafica { --izq: 58px; }
+.r-marco { position: relative; height: 200px; margin-top: 8px; }
+.r-linea { position: absolute; left: var(--izq); right: 0; border-top: 1px solid var(--linea); }
+.r-linea.cero { border-color: #8d7f8b; }
+.r-linea span { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 8px; color: var(--suave); font-size: .75rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.r-barras { position: absolute; inset: 0 0 0 var(--izq); display: flex; cursor: pointer; touch-action: pan-y; }
+.r-dia { position: relative; flex: 1 1 0; min-width: 0; }
+.r-dia i { position: absolute; left: 50%; width: calc(100% - var(--sep)); max-width: 28px; min-height: 2px; transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--boton, var(--marca)); }
+.r-dia i.menos { border-radius: 0 0 4px 4px; opacity: .55; }
+.r-dia.sel { background: #2a152812; }
+.r-eje { display: flex; margin: 6px 0 0 var(--izq); height: 1.4em; color: var(--suave); font-size: .75rem; }
+.r-eje span { flex: 1 1 0; width: 0; white-space: nowrap; }
+.r-tabla { margin-top: 12px; }
+.r-tabla summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento, var(--marca)); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.r-tabla table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.r-tabla th, .r-tabla td { padding: 8px 0 8px 8px; border-bottom: 1px solid var(--linea); text-align: right; }
+.r-tabla th:first-child { padding-left: 0; text-align: left; }
+.r-tabla tbody th { font-weight: 400; }
+.r-lista { list-style: none; margin: 12px 0 0; padding: 0; }
+.r-lista li { padding: 10px 0; }
+.r-lista li > div { display: flex; justify-content: space-between; gap: 16px; }
+.r-lista li > div > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.r-lista li > div > :last-child { flex: none; text-align: right; }
+.r-lista small { display: block; color: var(--suave); }
+.r-lista i { display: block; height: 6px; margin-top: 6px; border-radius: 0 4px 4px 0; background: var(--boton, var(--marca)); }
+.r-nota { margin-top: 32px; font-size: .9rem; }
+@media (min-width: 560px) { .r-fichas { grid-template-columns: repeat(4, auto); } }

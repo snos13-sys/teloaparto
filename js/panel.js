@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias } = window.TLA;
+  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias, reportes } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   const ESTADOS = {
@@ -42,9 +42,11 @@
     $('menu').hidden = t.estado === 'rechazada';
     // Mientras la base no tenga el SQL 08, lo nuevo no se enseña.
     $('ligaGuias').hidden = $('filaGuia').hidden = $('filaPortada').hidden = !('portada' in t);
+    $('irReportes').hidden = !t.reportes;      // adicional: lo prende el admin
     productos.iniciar(sesion, t);
     guias.iniciar(sesion);
     pedidos.iniciar(sesion, t);
+    reportes.iniciar(sesion, t);
     ajustes.iniciar(sesion, t, nueva => { tienda = nueva; pintar(nueva); });
   }
 
@@ -81,12 +83,13 @@
     actual = pedida;
     const mio = ++turno;
     const [, que, id, parte] = pedida.match(/^#(\w+)(?:\/(?:(\d+|nuevo)|(horario|plazo|nombre|codigo)))?$/) || [];
-    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
-    document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : '#productos')); });
+    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'reportes' && tienda.reportes ? 'reportes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
+    document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : vista === 'reportes' ? '#reportes' : '#productos')); });
     if (vista !== 'dentro') mostrar('cargando');
     try {
       if (vista === 'pedidos') await pedidos.verLista(); else pedidos.revisar();
       if (vista === 'ajustes') ajustes.ver();
+      if (vista === 'reportes') await reportes.ver();
       if (vista === 'productos') await productos.verLista();
       if (vista === 'categorias') await productos.verCategorias();
       if (vista === 'guias') await guias.verLista();
@@ -126,7 +129,7 @@
     });
   });
   $('engrane').addEventListener('click', () => verOpciones($('menuOpciones').hidden));
-  $('irAjustes').addEventListener('click', () => verOpciones(false));
+  for (const id of ['irAjustes', 'irReportes']) $(id).addEventListener('click', () => verOpciones(false));
   document.addEventListener('click', ev => { if (!$('opciones').contains(ev.target)) verOpciones(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('menuOpciones').hidden) { verOpciones(false); $('engrane').focus(); } });
   $('opciones').addEventListener('focusout', ev => { if (ev.relatedTarget && !$('opciones').contains(ev.relatedTarget)) verOpciones(false); });

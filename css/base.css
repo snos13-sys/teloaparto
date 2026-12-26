@@ -77,3 +77,5 @@ dl { margin: 12px 0 0; }
 .tarjeta h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
 .qr { display: block; width: 200px; height: 200px; margin: 16px auto; background: #fff; }
 code { overflow-wrap: anywhere; }
+.error-rep { margin: 8px 0 0; color: var(--error); font-weight: 600; }
+.error-rep:empty { display: none; }
