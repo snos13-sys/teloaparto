@@ -502,13 +502,14 @@
     $('eTitulo').textContent = TX[0];
     $('eTexto').textContent = TX[1];
     $('eNumero').textContent = '#' + r.numero;
-    $('eItems').replaceChildren(...r.items.map(i => el('li', {}, el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, [i.codigo && 'Código ' + i.codigo, nombreVar(i)].filter(Boolean).join(' · '))), el('b', {}, pesos(i.precio * i.cantidad)))));
+    $('eItems').replaceChildren(...r.items.map(i => el('li', {}, el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, [i.codigo && 'Código ' + i.codigo, nombreVar(i)].filter(Boolean).join(' · ')), i.descuento ? off(i) : null),
+      el('span', { clase: 'importe' }, i.descuento ? tachado(i.antes * i.cantidad) : null, el('b', {}, pesos(i.precio * i.cantidad))))));
     $('eTotal').textContent = pesos(r.total);
     $('ePlazo').hidden = r.estado !== 'por_confirmar';
     $('filaCopiar').hidden = ['cancelado', 'vencido', 'entregado'].includes(r.estado);
     $('eLimite').textContent = limite;
     const renglones = ['Hola' + (yo.nombre ? ', soy ' + yo.nombre : '') + '. ' + (r.estado === 'por_confirmar' ? 'Aparté' : 'Te escribo por') + ' el pedido #' + r.numero + ' en ' + r.tienda + ':',
-      ...r.items.map(i => '• ' + i.cantidad + ' × ' + i.nombre + (nombreVar(i) ? ' (' + nombreVar(i) + ')' : '') + (i.codigo ? ', código ' + i.codigo : '') + ': ' + pesos(i.precio * i.cantidad)),
+      ...r.items.map(i => '• ' + i.cantidad + ' × ' + i.nombre + (nombreVar(i) ? ' (' + nombreVar(i) + ')' : '') + (i.codigo ? ', código ' + i.codigo : '') + ': ' + pesos(i.precio * i.cantidad) + (i.descuento ? ' (' + i.descuento + '% OFF, antes ' + pesos(i.antes * i.cantidad) + ')' : '')),
       'Total: ' + pesos(r.total)];
     if (mio.domicilio) renglones.push('Envío por acordar a: ' + mio.domicilio);
     if (mio.nota) renglones.push('Nota: ' + mio.nota);

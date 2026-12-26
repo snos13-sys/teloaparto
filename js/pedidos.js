@@ -2,7 +2,7 @@
 (function () {
   const { $, el, conBoton, ligaWa } = window.TLA;
   const pesos = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
-  const CAMPOS = () => 'id,numero,estado,pagado,cliente,telefono,domicilio,nota,total,vence,creado,cerrado_en,pedido_items(id,' + ('prefijo' in tienda ? 'codigo,' : '') + 'nombre,talla,color,precio,cantidad)';
+  const CAMPOS = () => 'id,numero,estado,pagado,cliente,telefono,domicilio,nota,total,vence,creado,cerrado_en,pedido_items(*)';
   const TABS = {
     nuevos: ['Por confirmar', 'estado=eq.por_confirmar&order=vence', 'No tienes apartados por confirmar.'],
     curso: ['En curso', 'estado=in.(confirmado,entregado)&cerrado_en=is.null&order=creado', 'No tienes pedidos por entregar ni por cobrar.'],
@@ -193,7 +193,8 @@
       el('p', { clase: 'linea suave' }, estado === 'por_confirmar' ? 'Vence ' + cuando(p.vence) : 'Apartado ' + cuando(p.creado)),
       p.cerrado_en ? el('p', { clase: 'linea suave' }, 'Cerrado ' + cuando(p.cerrado_en)) : null,
       el('ul', { clase: 'piezas' }, ...p.pedido_items.sort((a, b) => a.id - b.id).map(i => el('li', {},
-        el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, [i.codigo && 'Código ' + i.codigo, [i.color, i.talla].filter(Boolean).join(', ')].filter(Boolean).join(' · '))), el('span', {}, pesos(i.precio * i.cantidad))))),
+        el('span', {}, i.cantidad + ' × ' + i.nombre, el('small', {}, [i.codigo && 'Código ' + i.codigo, [i.color, i.talla].filter(Boolean).join(', ')].filter(Boolean).join(' · ')), i.descuento ? el('span', { clase: 'off' }, i.descuento + '% OFF') : null),
+        el('span', { clase: 'importe' }, i.descuento ? el('s', {}, pesos(i.antes * i.cantidad)) : null, el('span', {}, pesos(i.precio * i.cantidad)))))),
       el('p', { clase: 'total' }, el('span', {}, 'Total', ['confirmado', 'entregado', 'cancelado'].includes(estado) && (p.pagado || estado !== 'cancelado')
         ? el('span', { clase: 'etiqueta', 'data-estado': p.pagado ? 'activa' : 'pendiente' }, p.pagado ? 'Pagado' : 'Falta pago') : null), el('b', {}, pesos(p.total))),
       p.domicilio ? el('p', { clase: 'linea' }, el('b', {}, 'Envío: '), p.domicilio) : null,

@@ -265,3 +265,6 @@ p.oferta + .precio { font-size: 1.9rem; line-height: 1.2; }
 .hasta { margin: 4px 0 0; color: #0b5d3b; font-weight: 600; }
 #generos .ofertas { border-color: #0b7a43; color: #0b7a43; font-weight: 700; }
 #generos .ofertas[aria-pressed=true] { background: #0b7a43; border-color: #0b7a43; color: #fff; }
+.importe { flex: none; text-align: right; }
+.importe s, .importe b { display: block; }
+.nota-pedido .off { display: inline-block; margin-top: 4px; }

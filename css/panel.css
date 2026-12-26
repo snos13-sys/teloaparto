@@ -215,3 +215,5 @@
 .off { display: inline-block; padding: 1px 7px; border-radius: 4px; background: #0b7a43; color: #fff; font-size: .85rem; font-weight: 700; white-space: nowrap; }
 #verDesc s, .producto-datos s { color: var(--suave); }
 #verDesc b { color: var(--tinta); }
+.importe { flex: none; text-align: right; }
+.importe s { display: block; color: var(--suave); }
