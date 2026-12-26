@@ -106,10 +106,15 @@
 .total { margin: 0; border: 0; font-weight: 600; }
 .total .etiqueta { margin-left: 8px; }
 .pregunta { margin: 16px 0 0; font-weight: 600; }
-.pie-pedido { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 12px; border-top: 1px solid var(--linea); }
-.pie-pedido a, summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
-.pie-pedido details[open] { flex-basis: 100%; }
-.pie-pedido details p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.pie-pedido { display: flex; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--linea); }
+.pie-pedido > * { flex: 1 1 0; min-width: 0; min-height: 44px; }
+.pie-pedido .wa { gap: 8px; }
+.pie-pedido .wa svg { width: 20px; height: 20px; }
+.ver-historial::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 0 0 10px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ver-historial[aria-expanded=true] { border-color: var(--tono); }
+.ver-historial[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
+.historial { margin: 12px 0 0; font-size: .95rem; }
+.historial p { margin: 6px 0 0; overflow-wrap: anywhere; }
 .etiqueta[data-estado=por_confirmar] { background: var(--nota); color: #2a1528; }
 .etiqueta[data-estado=confirmado], .etiqueta[data-estado=entregado] { background: #d5f2e3; color: #0b5d3b; }
 .etiqueta[data-estado=cancelado], .etiqueta[data-estado=vencido] { background: #fbdcd9; color: #8f1d14; }

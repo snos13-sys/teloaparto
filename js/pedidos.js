@@ -172,16 +172,20 @@
       entregado: p.pagado ? 'Gracias por tu compra.' : 'Quedó pendiente el pago.',
       cancelado: 'Se canceló.', vencido: 'Se terminó el plazo del apartado.' })[estado];
 
-    const historial = el('div', { clase: 'suave' });
-    const detalles = el('details', { ontoggle: async () => {
-      if (!detalles.open || historial.childElementCount) return;
+    const historial = el('div', { clase: 'recuadro historial', id: 'historial-' + p.id, hidden: true });
+    const verHist = el('button', { type: 'button', clase: 'chico ver-historial', 'aria-expanded': 'false', 'aria-controls': historial.id, onclick: async () => {
+      const abre = historial.hidden;
+      historial.hidden = !abre;
+      verHist.setAttribute('aria-expanded', String(abre));
+      verHist.textContent = abre ? 'Ocultar' : 'Ver historial';
+      if (!abre || historial.childElementCount) return;
       historial.textContent = 'Cargando…';
       try {
         const cs = await sesion.api('/rest/v1/pedido_cambios?select=accion,motivo,hora&pedido_id=eq.' + p.id + '&order=id');
-        historial.replaceChildren(el('p', {}, cuando(p.creado) + ' · Apartado'), ...cs.map(c => el('p', {}, cuando(c.hora) + ' · ' + ACCION[c.accion] + (c.motivo ? '. ' + c.motivo : ''))),
+        historial.replaceChildren(el('b', {}, 'Historial'), el('p', {}, cuando(p.creado) + ' · Apartado'), ...cs.map(c => el('p', {}, cuando(c.hora) + ' · ' + ACCION[c.accion] + (c.motivo ? '. ' + c.motivo : ''))),
           estado === 'vencido' ? el('p', {}, cuando(p.vence) + ' · Venció') : '');
       } catch (e) { historial.textContent = e.message; }
-    } }, el('summary', {}, 'Historial'), historial);
+    } }, 'Ver historial');
 
     principal();
     return el('li', { clase: 'tarjeta pedido' },
@@ -195,7 +199,8 @@
       p.domicilio ? el('p', { clase: 'linea' }, el('b', {}, 'Envío: '), p.domicilio) : null,
       p.nota ? el('p', { clase: 'linea' }, el('b', {}, 'Nota: '), p.nota) : null,
       caja,
-      el('div', { clase: 'pie-pedido' }, p.telefono ? el('a', { href: ligaWa(p.telefono, texto), target: '_blank', rel: 'noopener' }, 'WhatsApp ' + p.telefono) : null, detalles));
+      el('div', { clase: 'pie-pedido' }, p.telefono ? el('a', { clase: 'boton chico wa', href: ligaWa(p.telefono, texto), target: '_blank', rel: 'noopener', 'aria-label': 'Escribir por WhatsApp al ' + p.telefono }, $('reactivar').querySelector('svg').cloneNode(true), p.telefono) : null, verHist),
+      historial);
   }
 
   // Avisa de apartados nuevos sin recargar. No repinta si está a media acción.
@@ -203,7 +208,7 @@
     if (document.hidden || !sesion || !sesion.hay() || ['pendiente', 'rechazada'].includes(tienda.estado)) return;
     try {
       const n = (await sesion.api('/rest/v1/pedidos?select=id&estado=eq.por_confirmar')).length;
-      const libre = !$('pedidos').hidden && !$('listaPedidos').querySelector('textarea, .pregunta, details[open]');
+      const libre = !$('pedidos').hidden && !$('listaPedidos').querySelector('textarea, .pregunta, .historial:not([hidden])');
       if (n !== nuevos && libre) { if (await cargar()) pintar(); } else contar(n);
     } catch (e) { /* se intenta en la siguiente vuelta */ }
   }
