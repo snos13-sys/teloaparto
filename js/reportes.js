@@ -73,7 +73,8 @@
       ficha('Devoluciones', dev ? '-' + pesos(dev) : '$0', nd ? cuantos(nd, 'pedido', 'pedidos') : ''));
     $('rVacio').hidden = hay;
     $('rConDatos').hidden = !hay;
-    if (hay) { grafica(l); vendidos(); }
+    $('rPorDia').hidden = l.length < 2;      // un solo día no tiene con qué compararse
+    if (hay) { if (l.length > 1) grafica(l); vendidos(); }
     $('rCorte').textContent = (datos.ultimo_corte ? 'Último corte: ' + texto(datos.ultimo_corte, { weekday: 'long', day: 'numeric', month: 'long' }) + '. ' : '') + 'Lo de hoy va en vivo.';
   }
 
