@@ -193,6 +193,11 @@
       } catch (e) { historial.textContent = e.message; }
     } }, 'Ver historial');
 
+    // Adicional que prende el admin. Solo en curso y entregados: un ticket de algo cancelado parecería una venta.
+    const errorTicket = el('p', { clase: 'error-chico', role: 'alert' });
+    const ticket = tienda.impresion && ['confirmado', 'entregado'].includes(estado) ? el('button', { type: 'button', clase: 'chico ticket',
+      onclick: () => conBoton(ticket, errorTicket, () => window.TLA.impresion.imprimir(p)) }, 'Imprimir ticket') : null;
+
     principal();
     return el('li', { clase: 'tarjeta pedido' },
       el('header', {}, el('h2', {}, '#' + p.numero + ' ' + (p.cliente || 'Datos borrados')), el('span', { clase: 'etiqueta', 'data-estado': estado }, NOMBRE[estado])),
@@ -206,7 +211,8 @@
       p.domicilio ? el('p', { clase: 'linea' }, el('b', {}, 'Envío: '), p.domicilio) : null,
       p.nota ? el('p', { clase: 'linea' }, el('b', {}, 'Nota: '), p.nota) : null,
       caja,
-      el('div', { clase: 'pie-pedido' }, p.telefono ? el('a', { clase: 'boton chico wa', href: ligaWa(p.telefono, texto), target: '_blank', rel: 'noopener', 'aria-label': 'Escribir por WhatsApp al ' + p.telefono }, $('reactivar').querySelector('svg').cloneNode(true), p.telefono) : null, verHist),
+      el('div', { clase: 'pie-pedido' }, p.telefono ? el('a', { clase: 'boton chico wa', href: ligaWa(p.telefono, texto), target: '_blank', rel: 'noopener', 'aria-label': 'Escribir por WhatsApp al ' + p.telefono }, $('reactivar').querySelector('svg').cloneNode(true), p.telefono) : null, verHist, ticket),
+      ticket ? errorTicket : null,
       historial);
   }
 

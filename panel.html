@@ -12,13 +12,13 @@
 <meta name="apple-mobile-web-app-title" content="teloaparto">
 <link rel="icon" href="img/icono-192.png">
 <link rel="stylesheet" href="css/base.css?v=4">
-<link rel="stylesheet" href="css/panel.css?v=17">
+<link rel="stylesheet" href="css/panel.css?v=18">
 </head>
 <body>
 <main class="hoja panel">
 <header id="cabeza" hidden>
   <div class="barra"><strong class="tienda" id="nombre"></strong><div class="opciones-panel" id="opciones"><button type="button" id="engrane" aria-label="Opciones: ajustes y sesión" aria-expanded="false" aria-controls="menuOpciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.4l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 13.8H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 7l-.06-.06A2 2 0 1 1 7.37 4.1l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    <div id="menuOpciones" hidden><a id="irReportes" href="#reportes" hidden>Reportes</a><a id="irAjustes" href="#ajustes">Ajustes</a><button type="button" id="salir">Cerrar sesión</button></div></div></div>
+    <div id="menuOpciones" hidden><a id="irReportes" href="#reportes" hidden>Reportes</a><a id="irImpresion" href="#impresion" hidden>Impresión</a><a id="irAjustes" href="#ajustes">Ajustes</a><button type="button" id="salir">Cerrar sesión</button></div></div></div>
   <nav id="menu" aria-label="Secciones"><a href="#pedidos">Pedidos <span class="globo" id="nPedidos" hidden></span></a><a href="#productos">Productos</a><a href="#tienda">Mi tienda</a></nav>
 </header>
 <section id="cargando" data-vista><p class="suave">Cargando…</p></section>
@@ -101,6 +101,28 @@
     </div>
     <p class="suave r-nota">El corte de cada día se hace solo después de las 12 de la noche. Cuenta los pedidos entregados y pagados; una devolución o un pago quitado se resta el día en que lo registras. <span id="rCorte"></span></p>
   </div>
+</section>
+<section id="impresion" data-vista hidden>
+  <h1>Impresión</h1>
+  <p class="suave linea">El botón Imprimir ticket sale en los pedidos en curso y en los entregados.</p>
+  <form id="fImpresion" novalidate>
+    <h2>Este equipo</h2>
+    <label>Cómo se imprime aquí <select id="i-conexion"><option value="ventana">Ventana de imprimir</option><option value="ble">Bluetooth directo (Chrome)</option><option value="rawbt">App RawBT (Android)</option></select></label>
+    <p class="suave linea" id="i-estado" role="status"></p>
+    <p class="suave linea" id="i-nota"></p>
+    <div class="botones"><button type="button" id="i-conectar" hidden>Conectar impresora</button><button type="button" id="i-prueba">Imprimir prueba</button></div>
+    <p class="error-chico" id="errorPrueba" role="alert"></p>
+    <h2>Ticket</h2>
+    <p class="suave linea">Esto se guarda para todos los equipos de tu tienda.</p>
+    <div class="dos"><label>Ancho del papel <select id="i-papel"><option value="80">80 mm</option><option value="58">58 mm</option></select></label>
+      <label>Espacio al cortar <select id="i-avance"><option value="0">0 renglones</option><option value="1">1 renglón</option><option value="2">2 renglones</option><option value="3">3 renglones</option><option value="4">4 renglones</option><option value="5">5 renglones</option><option value="6">6 renglones</option><option value="7">7 renglones</option><option value="8">8 renglones</option></select></label></div>
+    <label>Letra de los productos <select id="i-letra"><option value="normal">Normal</option><option value="negrita">Negrita</option><option value="alta">Alta</option></select></label>
+    <label>Encabezado <small>(si lo dejas vacío, sale el nombre de tu tienda)</small> <textarea id="i-enc" rows="3" maxlength="200"></textarea></label>
+    <label>Mensaje final <textarea id="i-pie" rows="2" maxlength="200" placeholder="¡Gracias por tu compra!"></textarea></label>
+    <h2>Así va a salir</h2>
+    <div class="papel"><div id="muestraTicket" aria-label="Ejemplo del ticket"></div></div>
+    <div class="fija"><p class="error" id="errorImpresion" role="alert"></p><p class="aviso-ok" id="okImpresion" role="status"></p><button class="principal" id="guardarImpresion">Guardar impresión</button></div>
+  </form>
 </section>
 <section id="ajustes" data-vista hidden>
   <a class="volver" href="#tienda">‹ Mi tienda</a>
@@ -240,15 +262,17 @@
   </form>
 </section>
 </main>
+<div id="ticket"></div>
 <script src="js/config.js"></script>
 <script src="js/api.js?v=3"></script>
 <script src="js/fotos.js"></script>
 <script src="js/productos.js?v=7"></script>
 <script src="js/medidas.js?v=2"></script>
 <script src="js/guias.js?v=2"></script>
-<script src="js/pedidos.js?v=6"></script>
+<script src="js/pedidos.js?v=7"></script>
 <script src="js/ajustes.js?v=4"></script>
 <script src="js/reportes.js"></script>
-<script src="js/panel.js?v=7"></script>
+<script src="js/impresion.js"></script>
+<script src="js/panel.js?v=8"></script>
 </body>
 </html>

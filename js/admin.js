@@ -77,6 +77,7 @@
       aprobada && d ? dato('Productos', d.productos + (plan ? ' de ' + plan.max_productos : '')) : null,
       aprobada && d ? dato('Pedidos', d.pedidos_30 + ' en 30 días' + (d.ultimo_pedido ? '. Último: ' + new Date(d.ultimo_pedido).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '')) : null,
       aprobada && d && 'reportes' in d ? dato('Reportes', d.reportes ? 'Activados' : 'Apagados') : null,
+      aprobada && d && 'impresion' in d ? dato('Impresión', d.impresion ? 'Activada' : 'Apagada') : null,
       t.notas ? dato('Notas', t.notas) : null,
       t.motivo ? dato('Motivo', t.motivo) : null);
     const caja = el('article', { clase: 'tarjeta' },
@@ -89,9 +90,14 @@
     const caja = el('div', {});
     const cerrar = () => caja.replaceChildren(botones, avisoRep);
     const d = datos.get(t.id), avisoRep = el('p', { clase: 'error-rep', role: 'alert' });
-    const reportes = aprobada && d && 'reportes' in d ? el('button', { type: 'button', onclick: () => conBoton(reportes, avisoRep, async () => { await sesion.rpc('admin_reportes', { p_id: t.id, p_activo: !d.reportes }); await listar(); }) }, d.reportes ? 'Apagar reportes' : 'Activar reportes') : null;
+    // Adicionales por tienda: solo salen si la base ya los tiene.
+    const adicional = (clave, texto) => {
+      if (!(aprobada && d && clave in d)) return null;
+      const b = el('button', { type: 'button', onclick: () => conBoton(b, avisoRep, async () => { await sesion.rpc('admin_' + clave, { p_id: t.id, p_activo: !d[clave] }); await listar(); }) }, (d[clave] ? 'Apagar ' : 'Activar ') + texto);
+      return b;
+    };
     const botones = aprobada ? el('div', { clase: 'botones' },
-      el('button', { type: 'button', onclick: editar }, 'Editar'), reportes,
+      el('button', { type: 'button', onclick: editar }, 'Editar'), adicional('reportes', 'reportes'), adicional('impresion', 'impresión'),
       t.estado === 'suspendida' ? el('button', { type: 'button', clase: 'principal', onclick: () => cambiar('activa') }, 'Reactivar')
         : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender')) : el('div', { clase: 'botones' },
       el('button', { type: 'button', clase: 'principal', onclick: aprobar }, 'Aprobar'),

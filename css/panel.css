@@ -219,3 +219,28 @@
 .importe s { display: block; color: var(--suave); }
 /* Con sus números, las tres pestañas de Pedidos deben caber en un celular angosto. */
 @media (max-width: 430px) { #tabsPedidos { gap: 5px; } #tabsPedidos .tab { padding-inline: 9px; font-size: clamp(.82rem, 3.9vw, 1rem); white-space: nowrap; } }
+
+/* Tickets */
+.pie-pedido { flex-wrap: wrap; }
+.pie-pedido .ticket { flex-basis: 100%; }
+@media (min-width: 560px) { .pie-pedido .ticket { flex-basis: 0; } }
+#impresion textarea { min-height: 84px; }
+.papel { overflow-x: auto; margin: 12px 0 0; padding: 16px; border-radius: 12px; background: #ece7eb; }
+#muestraTicket, #ticket { box-sizing: border-box; width: 80mm; padding: 2mm 4mm; background: #fff; color: #000; font: 14px/1.25 ui-monospace, Menlo, Consolas, monospace; }
+#muestraTicket { margin: 0 auto; box-shadow: 0 1px 4px #0003; }
+#muestraTicket[data-papel="58"], #ticket[data-papel="58"] { width: 58mm; padding-inline: 5mm; font-size: 12px; }
+.t-r { display: flex; justify-content: space-between; gap: 2mm; margin: 0; }
+.t-r > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.t-der { flex: none; align-self: flex-end; }
+.t-centro { justify-content: center; text-align: center; }
+.t-negrita { font-weight: 700; }
+.t-alto { font-size: 1.3em; }
+.t-sangria { padding-left: 2ch; }
+#muestraTicket hr, #ticket hr { margin: 1.5mm 0; border: 0; border-top: 1px dashed #000; }
+#ticket { display: none; }
+#ticket.midiendo { display: block; position: absolute; left: -9999px; top: 0; }
+@media print {
+  body.imp-ticket { margin: 0; padding: 0; background: #fff; }
+  body.imp-ticket > *:not(#ticket) { display: none !important; }
+  body.imp-ticket #ticket { display: block; }
+}

@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias, reportes } = window.TLA;
+  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias, reportes, impresion } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   const ESTADOS = {
@@ -43,10 +43,12 @@
     // Mientras la base no tenga el SQL 08, lo nuevo no se enseña.
     $('ligaGuias').hidden = $('filaGuia').hidden = $('filaPortada').hidden = !('portada' in t);
     $('irReportes').hidden = !t.reportes;      // adicional: lo prende el admin
+    $('irImpresion').hidden = !t.impresion;    // adicional: lo prende el admin
     productos.iniciar(sesion, t);
     guias.iniciar(sesion);
     pedidos.iniciar(sesion, t);
     reportes.iniciar(sesion, t);
+    impresion.iniciar(sesion, t, nueva => { tienda = nueva; pintar(nueva); });
     ajustes.iniciar(sesion, t, nueva => { tienda = nueva; pintar(nueva); });
   }
 
@@ -79,17 +81,18 @@
     if (!tienda) return;
     const pedida = location.hash || (tienda.estado === 'pendiente' ? '#productos' : '#pedidos');
     if (pedida === actual) return;
-    if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual.startsWith('#guia/') && !guias.puedeSalir()) || (actual.startsWith('#ajustes') && !ajustes.puedeSalir())) { history.replaceState(null, '', actual); return; }
+    if ((actual.startsWith('#producto/') && !productos.puedeSalir()) || (actual.startsWith('#guia/') && !guias.puedeSalir()) || (actual.startsWith('#ajustes') && !ajustes.puedeSalir()) || (actual === '#impresion' && !impresion.puedeSalir())) { history.replaceState(null, '', actual); return; }
     actual = pedida;
     const mio = ++turno;
     const [, que, id, parte] = pedida.match(/^#(\w+)(?:\/(?:(\d+|nuevo)|(horario|plazo|nombre|codigo)))?$/) || [];
-    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'reportes' && tienda.reportes ? 'reportes' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
-    document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : vista === 'reportes' ? '#reportes' : '#productos')); });
+    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'reportes' && tienda.reportes ? 'reportes' : que === 'impresion' && tienda.impresion ? 'impresion' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
+    document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : ['reportes', 'impresion'].includes(vista) ? '#' + vista : '#productos')); });
     if (vista !== 'dentro') mostrar('cargando');
     try {
       if (vista === 'pedidos') await pedidos.verLista(); else pedidos.revisar();
       if (vista === 'ajustes') ajustes.ver();
       if (vista === 'reportes') await reportes.ver();
+      if (vista === 'impresion') impresion.ver();
       if (vista === 'productos') await productos.verLista();
       if (vista === 'categorias') await productos.verCategorias();
       if (vista === 'guias') await guias.verLista();
@@ -129,7 +132,7 @@
     });
   });
   $('engrane').addEventListener('click', () => verOpciones($('menuOpciones').hidden));
-  for (const id of ['irAjustes', 'irReportes']) $(id).addEventListener('click', () => verOpciones(false));
+  for (const id of ['irAjustes', 'irReportes', 'irImpresion']) $(id).addEventListener('click', () => verOpciones(false));
   document.addEventListener('click', ev => { if (!$('opciones').contains(ev.target)) verOpciones(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('menuOpciones').hidden) { verOpciones(false); $('engrane').focus(); } });
   $('opciones').addEventListener('focusout', ev => { if (ev.relatedTarget && !$('opciones').contains(ev.relatedTarget)) verOpciones(false); });
@@ -139,7 +142,7 @@
   $('fDir').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardarDir'), $('errorDir'), guardarDir); });
   $('salir').addEventListener('click', async () => {
     verOpciones(false);
-    if (!productos.puedeSalir() || !guias.puedeSalir() || !ajustes.puedeSalir() || !confirm('¿Cerrar sesión?')) return;
+    if (!productos.puedeSalir() || !guias.puedeSalir() || !ajustes.puedeSalir() || !impresion.puedeSalir() || !confirm('¿Cerrar sesión?')) return;
     await sesion.salir();
     location.replace('panel.html');
   });
