@@ -55,7 +55,26 @@
     $('nTiendas').textContent = resto.length;
     $('solicitudes').replaceChildren(...(pend.length ? pend.map(tarjeta) : [el('p', { clase: 'suave' }, 'No hay solicitudes pendientes.')]));
     $('tiendas').replaceChildren(...(resto.length ? resto.map(tarjeta) : [el('p', { clase: 'suave' }, 'Todavía no hay tiendas.')]));
+    pintarBorradas();
     mostrar('portal');
+  }
+
+  // Solo si la base ya tiene el SQL 21. Si falla, el portal sigue igual.
+  async function pintarBorradas() {
+    if (![...datos.values()].some(d => 'cerrada_en' in d) && datos.size) return;
+    try {
+      const b = await sesion.rpc('admin_borradas');
+      $('borradas').hidden = !b.length;
+      $('nBorradas').textContent = b.length;
+      $('listaBorradas').replaceChildren(...b.map(x => el('li', {}, x.nombre + ' (carpeta ' + x.tienda_id + '), ' + new Date(x.borrada_en).toLocaleDateString('es-MX', { dateStyle: 'medium' }) + '. ' + x.motivo)));
+    } catch (e) { $('borradas').hidden = true; }
+  }
+
+  // Los datos de una tienda cerrada se conservan 90 días. Es solo un aviso: nada se borra solo.
+  function desdeBorrar(d) {
+    const f = new Date(d.cerrada_en);
+    f.setDate(f.getDate() + 90);
+    return f.toLocaleDateString('sv-SE');
   }
 
   // ------------------------------------------------------------ página propia de cada tienda (<dirección>/index.html)
@@ -104,6 +123,7 @@
       aprobada && d && 'reportes' in d ? dato('Reportes', d.reportes ? 'Activados' : 'Apagados') : null,
       aprobada && d && 'impresion' in d ? dato('Impresión', d.impresion ? 'Activada' : 'Apagada') : null,
       aprobada ? dato('Página', estadoPagina) : null,
+      d && d.cerrada_en ? dato('Borrar', faltan(desdeBorrar(d)) > 0 ? 'Se puede borrar desde el ' + fecha(desdeBorrar(d)) : 'Ya pasaron los 90 días') : null,
       t.notas ? dato('Notas', t.notas) : null,
       t.motivo ? dato('Motivo', t.motivo) : null);
     const caja = el('article', { clase: 'tarjeta' },
@@ -130,13 +150,14 @@
       const b = el('button', { type: 'button', onclick: () => conBoton(b, avisoRep, async () => { await sesion.rpc('admin_' + clave, { p_id: t.id, p_activo: !d[clave] }); await listar(); }) }, (d[clave] ? 'Apagar ' : 'Activar ') + texto);
       return b;
     };
+    const quitar = d && d.cerrada_en ? el('button', { type: 'button', clase: 'peligro', onclick: () => conBoton(quitar, avisoRep, borrar) }, 'Borrar tienda') : null;
     const botones = aprobada ? el('div', { clase: 'botones' },
       el('button', { type: 'button', onclick: editar }, 'Editar'), adicional('reportes', 'reportes'), adicional('impresion', 'impresión'), pag,
       el('button', { type: 'button', onclick: mandarCodigo }, 'Mandar código de contraseña'),
       t.estado === 'suspendida' ? el('button', { type: 'button', clase: 'principal', onclick: () => cambiar('activa') }, 'Reactivar')
-        : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender')) : el('div', { clase: 'botones' },
+        : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender'), quitar) : el('div', { clase: 'botones' },
       el('button', { type: 'button', clase: 'principal', onclick: aprobar }, 'Aprobar'),
-      t.estado === 'pendiente' ? el('button', { type: 'button', clase: 'peligro', onclick: rechazar }, 'Rechazar') : null);
+      t.estado === 'pendiente' ? el('button', { type: 'button', clase: 'peligro', onclick: rechazar }, 'Rechazar') : null, quitar);
 
     // El admin nunca ve ni escoge la contraseña: el dueño recibe un código y pone la suya en el panel.
     function mandarCodigo() {
@@ -197,6 +218,54 @@
       formulario([el('label', {}, 'Estado', estado), el('label', {}, 'Plan', plan), avisoPlan, el('label', {}, 'Vence', vence), el('div', { clase: 'botones' }, mes), el('label', {}, 'Notas (solo las ves tú)', notas)],
         'Guardar', 'principal', () => guardar({ p_estado: estado.value, p_plan: Number(plan.value), p_vence: vence.value || null, p_notas: notas.value }));
       estado.focus();
+    }
+
+    // Primero la página, luego las fotos y al final los datos: si algo falla a la mitad, la tienda sigue aquí para repetirlo.
+    async function borrar() {
+      const v = await sesion.rpc('admin_ver_borrado', { p_id: t.id });
+      const cosas = (n, una, varias) => miles(n) + ' ' + (n === 1 ? una : varias);
+      const antes = faltan(desdeBorrar(d)) > 0;
+      const nombre = el('input', { required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
+      const motivo = el('input', { required: true, minLength: 3, maxLength: 300, autocomplete: 'off' });
+      const va = el('p', { clase: 'suave', role: 'status' }), aviso = el('p', { clase: 'error', role: 'alert' });
+      const ok = el('button', { type: 'submit', clase: 'peligro' }, 'Borrar para siempre');
+      const volver = el('button', { type: 'button', onclick: cerrar }, 'Volver');
+      caja.replaceChildren(el('form', { onsubmit: ev => {
+        ev.preventDefault();
+        conBoton(ok, aviso, async () => {
+          if (nombre.value.trim().toLowerCase() !== t.nombre.trim().toLowerCase()) { nombre.focus(); throw new ErrorApi('El nombre no coincide. Escríbelo como sale arriba.'); }
+          if (motivo.value.trim().length < 3) { motivo.focus(); throw new ErrorApi('Escribe el motivo.'); }
+          volver.disabled = true;
+          try {
+            va.textContent = 'Borrando…';
+            if (await tienePagina(t.slug)) await pagina({ accion: 'eliminar', id: t.id });
+            const rutas = (await sesion.rpc('admin_ver_borrado', { p_id: t.id })).archivos;
+            for (let i = 0; i < rutas.length; i += 200) {
+              va.textContent = 'Borrando fotos: ' + miles(i) + ' de ' + miles(rutas.length) + ' archivos…';
+              await sesion.api('/storage/v1/object/fotos', { metodo: 'DELETE', datos: { prefixes: rutas.slice(i, i + 200) } });
+            }
+            va.textContent = 'Borrando los datos…';
+            await sesion.rpc('admin_borrar_tienda', { p_id: t.id, p_nombre: nombre.value, p_motivo: motivo.value });
+          } catch (e) { va.textContent = 'No se terminó de borrar. Vuelve a intentarlo.'; throw e; }
+          finally { volver.disabled = false; }
+          avisos.delete(t.id);
+          await listar();
+          $('avisoBorrada').textContent = 'Se borró la tienda ' + t.nombre + '.';
+          $('avisoBorrada').scrollIntoView({ block: 'center' });
+        });
+      } },
+        el('p', {}, el('b', {}, 'Esto no se puede deshacer.'), ' Se borran para siempre:'),
+        el('ul', {},
+          el('li', {}, cosas(v.productos, 'producto', 'productos') + ' con sus existencias'),
+          el('li', {}, cosas(v.pedidos, 'pedido', 'pedidos') + ' y los reportes de ventas'),
+          el('li', {}, cosas(v.fotos, 'foto', 'fotos') + ' de productos, el logo y la portada (carpeta ' + t.id + ')'),
+          el('li', {}, 'La cuenta con la que entra ' + t.correo)),
+        v.abiertos ? el('p', { clase: 'error' }, 'Ojo: tiene ' + cosas(v.abiertos, 'pedido sin terminar', 'pedidos sin terminar') + '.') : null,
+        antes ? el('p', { clase: 'error' }, 'Todavía no pasan los 90 días. Bórrala antes solo si el dueño lo pidió o si es una prueba.') : null,
+        el('label', {}, 'Escribe el nombre de la tienda: ' + t.nombre, nombre),
+        el('label', {}, 'Motivo ', el('small', {}, '(queda en el registro; sin datos personales)'), motivo),
+        va, aviso, el('div', { clase: 'botones' }, ok, volver)));
+      nombre.focus();
     }
 
     function aprobar() {
