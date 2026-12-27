@@ -65,11 +65,14 @@
     const abierta = t.estado === 'abierta', dias = t.dias === 1 ? '1 día' : t.dias + ' días';
     for (const id of ['irCarrito', 'lupa', 'menu', 'anuncio', 'waTienda']) $(id).hidden = !abierta;
     $('pieNombre').textContent = t.nombre;
-    $('pieTexto').textContent = abierta ? 'Pedidos y dudas por WhatsApp' : '';
+    $('pieTexto').textContent = abierta ? 'Pedidos y dudas por WhatsApp' + (t.domicilio ? ' · ' + t.domicilio : '') : '';
     if (abierta) {
       $('anuncioTexto').textContent = 'Aparta en línea y paga por WhatsApp. Tienes ' + dias + ' para confirmar.';
       $('pPlazo').textContent = 'Te lo guardamos ' + dias + '.';
       $('waTienda').href = ligaWa(t.whatsapp, 'Hola, vi tu tienda en línea y tengo una duda.');
+      $('vende').hidden = !t.domicilio;
+      $('vende').textContent = t.domicilio ? 'Vende ' + t.nombre + '. Domicilio: ' + t.domicilio + '. WhatsApp: ' + t.whatsapp + '.' : '';
+      $('avisoPriv').hidden = !window.TLA.TERMINOS;
       pintarHorario();
     }
     if (t.estado !== 'abierta') {

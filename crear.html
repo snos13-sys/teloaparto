@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Crear mi tienda · teloaparto</title>
 <link rel="icon" href="img/icono-192.png">
-<link rel="stylesheet" href="css/base.css?v=4">
+<link rel="stylesheet" href="css/base.css?v=5">
 </head>
 <body>
 <main class="hoja">
@@ -27,6 +27,10 @@
     <div id="datosCuenta">
       <label>Correo <input id="email" type="email" autocomplete="username"></label>
       <label>Contraseña <small>(8 caracteres o más)</small> <input id="pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+    </div>
+    <div id="filaTerminos" hidden>
+      <p class="suave">Usamos tus datos para crear y atender tu tienda. Para limitar su uso, escribe a contacto@teloaparto.com.mx. <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></p>
+      <label><input type="checkbox" id="acepto"> <span>Acepto los <a href="/terminos" target="_blank" rel="noopener">términos del servicio</a></span></label>
     </div>
     <p class="error" id="error" role="alert"></p>
     <button class="principal completo" id="enviar">Enviar solicitud</button>
@@ -54,8 +58,8 @@
   </div>
 </section>
 </main>
-<script src="js/config.js"></script>
+<script src="js/config.js?v=2"></script>
 <script src="js/api.js?v=5"></script>
-<script src="js/crear.js?v=2"></script>
+<script src="js/crear.js?v=3"></script>
 </body>
 </html>

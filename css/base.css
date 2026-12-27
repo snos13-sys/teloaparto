@@ -79,3 +79,6 @@ dl { margin: 12px 0 0; }
 code { overflow-wrap: anywhere; }
 .error-rep { margin: 8px 0 0; color: var(--error); font-weight: 600; }
 .error-rep:empty { display: none; }
+/* Casilla de términos en el registro */
+#filaTerminos label { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+#filaTerminos input { flex: none; width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: var(--marca); }

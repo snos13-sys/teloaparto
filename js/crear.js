@@ -1,9 +1,10 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, ligaWa, WHATSAPP } = window.TLA;
+  const { crearSesion, $, mostrar, conBoton, ligaWa, WHATSAPP, TERMINOS } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   // Con sesión pero sin tienda (se cortó a la mitad del alta): solo pide los datos de la tienda.
   function verFormulario() {
+    $('filaTerminos').hidden = !TERMINOS;
     const conCuenta = sesion.hay();
     $('datosCuenta').hidden = conCuenta;
     $('email').required = $('pass').required = !conCuenta;
@@ -84,14 +85,15 @@
     if (p) { llenar(p.datos); if (!sesion.hay()) $('email').value = p.correo; }
   });
 
-  function llenar(d) { $('nombre').value = d.p_nombre; $('giro').value = d.p_giro; $('contacto').value = d.p_contacto; $('whatsapp').value = d.p_whatsapp; }
+  function llenar(d) { $('nombre').value = d.p_nombre; $('giro').value = d.p_giro; $('contacto').value = d.p_contacto; $('whatsapp').value = d.p_whatsapp; $('acepto').checked = !!TERMINOS && d.p_terminos === TERMINOS; }
 
   $('f').addEventListener('submit', ev => {
     ev.preventDefault();
     conBoton($('enviar'), $('error'), async () => {
       const wa = $('whatsapp').value.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
       if (wa.length !== 10) { $('error').textContent = 'El WhatsApp debe tener 10 dígitos.'; $('whatsapp').focus(); return; }
-      const datos = { p_nombre: $('nombre').value, p_giro: $('giro').value, p_contacto: $('contacto').value, p_whatsapp: wa };
+      if (TERMINOS && !$('acepto').checked) { $('error').textContent = 'Para crear tu tienda, acepta los términos del servicio.'; $('acepto').focus(); return; }
+      const datos = { p_nombre: $('nombre').value, p_giro: $('giro').value, p_contacto: $('contacto').value, p_whatsapp: wa, ...(TERMINOS ? { p_terminos: TERMINOS } : {}) };
       if (!sesion.hay()) {
         const correo = $('email').value.trim();
         const dentro = await sesion.registrar(correo, $('pass').value);

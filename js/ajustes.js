@@ -42,6 +42,8 @@
     $('a-nombre').value = tienda.nombre;
     $('a-giro').value = tienda.giro;
     $('a-wa').value = tienda.whatsapp;
+    $('filaDomicilio').hidden = !('domicilio' in tienda);
+    $('a-domicilio').value = tienda.domicilio || '';
     $('a-color').value = tienda.color;
     $('a-dias').value = tienda.dias || 2;
     $('a-zona').value = tienda.zona || 'America/Mexico_City';
@@ -75,7 +77,7 @@
         subidas.push(rutas[k]);
       }
       tienda = await sesion.rpc('guardar_tienda', { p: { nombre: $('a-nombre').value, giro: $('a-giro').value, whatsapp: tel, color: $('a-color').value,
-        ...('prefijo' in tienda ? { prefijo: $('a-prefijo').value } : {}), ...rutas, dias: Number($('a-dias').value), zona: $('a-zona').value, horario } });
+        ...('prefijo' in tienda ? { prefijo: $('a-prefijo').value } : {}), ...('domicilio' in tienda ? { domicilio: $('a-domicilio').value } : {}), ...rutas, dias: Number($('a-dias').value), zona: $('a-zona').value, horario } });
     } catch (e) { for (const r of subidas) await borrar(r); throw e; }
     for (const k in IMGS) if (antes[k] && antes[k] !== rutas[k]) await borrar(antes[k]);
     alGuardar(tienda);
@@ -87,7 +89,7 @@
 
   function eventos() {
     $('fAjustes').addEventListener('submit', ev => { ev.preventDefault(); conBoton($('guardarAjustes'), $('errorAjustes'), guardar); });
-    for (const id of ['a-nombre', 'a-giro', 'a-wa', 'a-dias', 'a-zona', 'a-prefijo']) $(id).addEventListener('input', cambio);
+    for (const id of ['a-nombre', 'a-giro', 'a-wa', 'a-domicilio', 'a-dias', 'a-zona', 'a-prefijo']) $(id).addEventListener('input', cambio);
     $('a-prefijo').addEventListener('input', verPrefijo);
     $('a-color').addEventListener('input', () => { tema($('a-color').value); cambio(); });
     for (const k in IMGS) {
