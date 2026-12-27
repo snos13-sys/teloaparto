@@ -15,6 +15,11 @@
     weak_password: 'Esa contraseña es muy débil. Usa una más larga.',
     over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
     over_email_send_rate_limit: 'Demasiados intentos. Espera unos minutos.',
+    otp_expired: 'El código no es correcto o ya venció.',
+    reauthentication_needed: 'Por seguridad, cierra sesión, vuelve a entrar e intenta otra vez.',
+    same_password: 'Esa es la contraseña que ya tenías. Escribe otra.',
+    insufficient_aal: 'La contraseña de esta cuenta no se puede cambiar desde aquí.',
+    email_address_not_authorized: 'Por ahora no podemos mandar correos. Escríbenos por WhatsApp.',
     mfa_verification_failed: 'El código no es correcto o ya venció.',
     PGRST202: 'Esta parte todavía no está lista. Intenta más tarde.',
     signup_disabled: 'Por ahora no se están recibiendo registros.'
@@ -110,6 +115,24 @@
         guardar(r);
         return true;
       },
+      // Olvidó su contraseña: el código llega por correo. Supabase contesta igual si el correo no existe.
+      pedirCodigo: email => pedir('/auth/v1/recover', { metodo: 'POST', datos: { email } }),
+      // El código sirve una sola vez: regresa la sesión, que no se guarda hasta cambiar la contraseña.
+      usarCodigo: (email, token) => pedir('/auth/v1/verify', { metodo: 'POST', datos: { type: 'recovery', email, token } }),
+      async cambiarContrasena(s, password) {
+        await pedir('/auth/v1/user', { metodo: 'PUT', datos: { password } }, s.access_token);
+        // Cierra lo que haya quedado abierto en otros equipos con la contraseña anterior.
+        try { await pedir('/auth/v1/logout?scope=others', { metodo: 'POST' }, s.access_token); } catch (e) { /* la contraseña ya cambió */ }
+        guardar(s);
+      },
+      async cambiarPropia(actual, nueva) {
+        if (!leer()) throw new ErrorApi('Tu sesión terminó. Vuelve a entrar.', 'sin_sesion', 401);
+        const correo = JSON.parse(atob(leer().access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email;
+        try { await pedir('/auth/v1/token?grant_type=password', { metodo: 'POST', datos: { email: correo, password: actual } }); }
+        catch (e) { throw e.codigo === 'invalid_credentials' ? new ErrorApi('Tu contraseña actual no es correcta.', e.codigo, e.estado) : e; }
+        await api('/auth/v1/user', { metodo: 'PUT', datos: { password: nueva } });
+        try { await api('/auth/v1/logout?scope=others', { metodo: 'POST' }); } catch (e) { /* la contraseña ya cambió */ }
+      },
       async salir() {
         try { await api('/auth/v1/logout?scope=local', { metodo: 'POST' }); } catch (e) { /* igual se borra aquí */ }
         guardar(null);
@@ -185,5 +208,19 @@
   // Llamadas sin sesión, para la página pública de las tiendas.
   const publico = (nombre, datos) => pedir('/rest/v1/rpc/' + nombre, { metodo: 'POST', datos });
 
-  Object.assign(window.TLA, { crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa, tema, DIAS, hora, resumenHorario });
+  // Formulario "Cambiar contraseña", en el panel. Pide la actual y conserva la sesión.
+  function formaContrasena(sesion) {
+    $('fPass').addEventListener('submit', ev => {
+      ev.preventDefault();
+      $('passListo').textContent = '';
+      conBoton($('guardarPass'), $('errorPass'), async () => {
+        if ($('passNueva').value !== $('passOtra').value) { $('errorPass').textContent = 'Las dos contraseñas nuevas no son iguales.'; $('passOtra').focus(); return; }
+        await sesion.cambiarPropia($('passActual').value, $('passNueva').value);
+        $('fPass').reset();
+        $('passListo').textContent = 'Listo, tu contraseña cambió. Se cerró la sesión en tus otros equipos.';
+      });
+    });
+  }
+
+  Object.assign(window.TLA, { formaContrasena, crearSesion, publico, ErrorApi, $, el, mostrar, conBoton, fecha, ligaWa, tema, DIAS, hora, resumenHorario });
 })();

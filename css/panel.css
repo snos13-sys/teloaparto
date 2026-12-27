@@ -244,3 +244,6 @@
   body.imp-ticket > *:not(#ticket) { display: none !important; }
   body.imp-ticket #ticket { display: block; }
 }
+
+/* Enlaces de la entrada: olvidé mi contraseña, regresar */
+#entrar .liga, #recuperar .liga { min-height: 44px; padding: 0; border: 0; background: none; color: var(--marca); text-decoration: underline; }

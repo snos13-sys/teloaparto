@@ -131,10 +131,27 @@
     };
     const botones = aprobada ? el('div', { clase: 'botones' },
       el('button', { type: 'button', onclick: editar }, 'Editar'), adicional('reportes', 'reportes'), adicional('impresion', 'impresión'), pag,
+      el('button', { type: 'button', onclick: mandarCodigo }, 'Mandar código de contraseña'),
       t.estado === 'suspendida' ? el('button', { type: 'button', clase: 'principal', onclick: () => cambiar('activa') }, 'Reactivar')
         : el('button', { type: 'button', clase: 'peligro', onclick: () => cambiar('suspendida') }, 'Suspender')) : el('div', { clase: 'botones' },
       el('button', { type: 'button', clase: 'principal', onclick: aprobar }, 'Aprobar'),
       t.estado === 'pendiente' ? el('button', { type: 'button', clase: 'peligro', onclick: rechazar }, 'Rechazar') : null);
+
+    // El admin nunca ve ni escoge la contraseña: el dueño recibe un código y pone la suya en el panel.
+    function mandarCodigo() {
+      const aviso = el('p', { clase: 'error', role: 'alert' });
+      const ok = el('button', { type: 'button', clase: 'principal', onclick: () => conBoton(ok, aviso, async () => {
+        await sesion.pedirCodigo(t.correo);
+        caja.replaceChildren(
+          el('p', { role: 'status' }, 'Código enviado a ' + t.correo + '. Avísale para que lo use pronto, porque vence.'),
+          el('div', { clase: 'botones' },
+            el('a', { clase: 'boton', target: '_blank', rel: 'noopener', href: ligaWa(t.whatsapp, 'Hola ' + t.contacto + ', te mandamos un código a ' + t.correo + ' para cambiar la contraseña de tu tienda. Entra a https://teloaparto.com.mx/panel, dale "Olvidé mi contraseña" y luego "Ya tengo un código". Revisa también en spam.') }, 'Avisarle por WhatsApp'),
+            el('button', { type: 'button', onclick: cerrar }, 'Volver')));
+      }) }, 'Mandar código');
+      caja.replaceChildren(
+        el('p', {}, 'Le llega un código a ' + t.correo + ' para que ponga una contraseña nueva. La actual sigue sirviendo hasta que la cambie.'),
+        aviso, el('div', { clase: 'botones' }, ok, el('button', { type: 'button', onclick: cerrar }, 'Volver')));
+    }
 
     function formulario(campos, texto, clase, enviar) {
       const aviso = el('p', { clase: 'error', role: 'alert' });

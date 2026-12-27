@@ -1,5 +1,5 @@
 (function () {
-  const { crearSesion, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias, reportes, impresion } = window.TLA;
+  const { crearSesion, formaContrasena, $, mostrar, conBoton, fecha, tema, el, ErrorApi, resumenHorario, ligaWa, WHATSAPP, productos, pedidos, ajustes, guias, reportes, impresion } = window.TLA;
   const sesion = crearSesion('tla_panel');
 
   const ESTADOS = {
@@ -85,12 +85,13 @@
     actual = pedida;
     const mio = ++turno;
     const [, que, id, parte] = pedida.match(/^#(\w+)(?:\/(?:(\d+|nuevo)|(horario|plazo|nombre|codigo)))?$/) || [];
-    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'reportes' && tienda.reportes ? 'reportes' : que === 'impresion' && tienda.impresion ? 'impresion' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
-    document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : ['reportes', 'impresion'].includes(vista) ? '#' + vista : '#productos')); });
+    const vista = tienda.estado === 'rechazada' || que === 'tienda' ? 'dentro' : que === 'pedidos' ? 'pedidos' : que === 'ajustes' ? 'ajustes' : que === 'contrasena' ? 'contrasena' : que === 'reportes' && tienda.reportes ? 'reportes' : que === 'impresion' && tienda.impresion ? 'impresion' : que === 'categorias' ? 'categorias' : que === 'producto' && id ? 'editor' : que === 'guias' && 'portada' in tienda ? 'guias' : que === 'guia' && id && 'portada' in tienda ? 'guia' : 'productos';
+    document.querySelectorAll('#menu a').forEach(a => { a.toggleAttribute('aria-current', a.hash === (['dentro', 'ajustes', 'contrasena'].includes(vista) ? '#tienda' : vista === 'pedidos' ? '#pedidos' : ['reportes', 'impresion'].includes(vista) ? '#' + vista : '#productos')); });
     if (vista !== 'dentro') mostrar('cargando');
     try {
       if (vista === 'pedidos') await pedidos.verLista(); else pedidos.revisar();
       if (vista === 'ajustes') ajustes.ver();
+      if (vista === 'contrasena') { $('fPass').reset(); $('errorPass').textContent = $('passListo').textContent = ''; }
       if (vista === 'reportes') await reportes.ver();
       if (vista === 'impresion') impresion.ver();
       if (vista === 'productos') await productos.verLista();
@@ -131,8 +132,57 @@
       await abrir();
     });
   });
+  formaContrasena(sesion);
+
+  // Olvidó su contraseña: correo, código y contraseña nueva.
+  let recCorreo = '', recSesion = null;      // recSesion: el código ya se usó y solo falta la contraseña
+  function verRecuperar(conCodigo) {
+    $('fCorreo').hidden = conCodigo; $('fCodigo').hidden = !conCodigo;
+    $('errorCorreo').textContent = $('errorCodigo').textContent = '';
+    $('recCampo').hidden = $('otroCodigo').hidden = !!recSesion;
+    $('rec-codigo').required = !recSesion;
+    mostrar('recuperar');
+    $(conCodigo ? 'rec-codigo' : 'rec-email').focus();
+  }
+  async function mandarCodigo(correo) {
+    await sesion.pedirCodigo(correo);
+    recCorreo = correo; recSesion = null;
+    $('rec-codigo').value = '';
+    $('recAviso').textContent = 'Si ' + correo + ' tiene una cuenta, en unos minutos le llega un código. Revisa también en spam.';
+    verRecuperar(true);
+  }
+  $('olvide').addEventListener('click', () => { recSesion = null; $('rec-email').value = $('email').value.trim(); verRecuperar(false); });
+  $('volverEntrar').addEventListener('click', () => { recSesion = null; $('rec-pass').value = $('rec-codigo').value = ''; mostrar('entrar'); });
+  $('fCorreo').addEventListener('submit', ev => {
+    ev.preventDefault();
+    conBoton($('mandarCodigo'), $('errorCorreo'), () => mandarCodigo($('rec-email').value.trim()));
+  });
+  $('yaTengo').addEventListener('click', () => {
+    if (!$('rec-email').reportValidity()) return;
+    recCorreo = $('rec-email').value.trim(); recSesion = null;
+    $('recAviso').textContent = 'Escribe el código que le llegó a ' + recCorreo + '.';
+    verRecuperar(true);
+  });
+  $('otroCodigo').addEventListener('click', () => conBoton($('otroCodigo'), $('errorCodigo'), () => mandarCodigo(recCorreo)));
+  $('fCodigo').addEventListener('submit', ev => {
+    ev.preventDefault();
+    conBoton($('cambiarPass'), $('errorCodigo'), async () => {
+      if (!recSesion) {
+        const codigo = $('rec-codigo').value.replace(/\D/g, '');
+        if (codigo.length < 6) { $('errorCodigo').textContent = 'Escribe el código completo, como viene en el correo.'; $('rec-codigo').focus(); return; }
+        recSesion = await sesion.usarCodigo(recCorreo, codigo);
+        $('recCampo').hidden = $('otroCodigo').hidden = true;
+        $('rec-codigo').required = false;
+        $('recAviso').textContent = 'Código correcto. Falta guardar tu contraseña nueva.';
+      }
+      await sesion.cambiarContrasena(recSesion, $('rec-pass').value);
+      recSesion = null;
+      $('rec-pass').value = $('rec-codigo').value = '';
+      await abrir();
+    });
+  });
   $('engrane').addEventListener('click', () => verOpciones($('menuOpciones').hidden));
-  for (const id of ['irAjustes', 'irReportes', 'irImpresion']) $(id).addEventListener('click', () => verOpciones(false));
+  for (const id of ['irAjustes', 'irContrasena', 'irReportes', 'irImpresion']) $(id).addEventListener('click', () => verOpciones(false));
   document.addEventListener('click', ev => { if (!$('opciones').contains(ev.target)) verOpciones(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('menuOpciones').hidden) { verOpciones(false); $('engrane').focus(); } });
   $('opciones').addEventListener('focusout', ev => { if (ev.relatedTarget && !$('opciones').contains(ev.relatedTarget)) verOpciones(false); });
