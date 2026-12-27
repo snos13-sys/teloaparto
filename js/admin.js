@@ -96,6 +96,7 @@
       dato('WhatsApp', el('a', { href: ligaWa(t.whatsapp, 'Hola ' + t.contacto + ', te escribo de teloaparto por tu tienda "' + t.nombre + '".'), target: '_blank', rel: 'noopener' }, t.whatsapp)),
       dato('Solicitud', new Date(t.creado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })),
       dato('Dirección', '/' + t.slug),
+      dato('Carpeta de fotos', t.id),      // en Storage, bucket fotos
       aprobada && plan ? dato('Plan', plan.nombre) : null,
       aprobada && t.vence ? dato('Vence', el('span', {}, fecha(t.vence) + ' ', avisoPlazo ? el('span', { clase: 'etiqueta', 'data-estado': faltan(t.vence) < 0 ? 'suspendida' : 'pendiente' }, avisoPlazo) : null)) : null,
       aprobada && d ? dato('Productos', d.productos + (plan ? ' de ' + miles(plan.max_productos) : '')) : null,
