@@ -100,6 +100,16 @@
 
   const dato = (nombre, valor) => el('div', { clase: 'dato' }, el('dt', {}, nombre), el('dd', {}, valor));
 
+  function ligaTienda(slug) {
+    const url = 'https://teloaparto.com.mx/' + slug;
+    const copiar = el('button', { type: 'button', onclick: async () => {
+      try { await navigator.clipboard.writeText(url); copiar.textContent = 'Copiada'; }
+      catch (e) { copiar.textContent = 'No se pudo copiar'; }
+      setTimeout(() => { copiar.textContent = 'Copiar liga'; }, 2000);
+    } }, 'Copiar liga');
+    return el('div', {}, el('a', { href: url, target: '_blank', rel: 'noopener' }, url.slice(8)), el('div', { clase: 'botones' }, copiar));
+  }
+
   const miles = n => n.toLocaleString('es-MX');
   // Los precios y las fotos solo salen si la base ya tiene el SQL 18.
   const opcionPlan = p => el('option', { value: p.id }, p.nombre + (p.precio_mes ? ', $' + Number(p.precio_mes) : '') + ' (' + miles(p.max_productos) + ' productos' + (p.max_fotos_tienda ? ', ' + miles(p.max_fotos_tienda) + ' fotos' : '') + ')');
@@ -114,7 +124,7 @@
       dato('Giro', t.giro), dato('Contacto', t.contacto), dato('Correo', t.correo),
       dato('WhatsApp', el('a', { href: ligaWa(t.whatsapp, 'Hola ' + t.contacto + ', te escribo de teloaparto por tu tienda "' + t.nombre + '".'), target: '_blank', rel: 'noopener' }, t.whatsapp)),
       dato('Solicitud', new Date(t.creado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })),
-      dato('Dirección', '/' + t.slug),
+      dato('Dirección', aprobada ? ligaTienda(t.slug) : '/' + t.slug),
       dato('Carpeta de fotos', t.id),      // en Storage, bucket fotos
       aprobada && plan ? dato('Plan', plan.nombre) : null,
       aprobada && t.vence ? dato('Vence', el('span', {}, fecha(t.vence) + ' ', avisoPlazo ? el('span', { clase: 'etiqueta', 'data-estado': faltan(t.vence) < 0 ? 'suspendida' : 'pendiente' }, avisoPlazo) : null)) : null,
