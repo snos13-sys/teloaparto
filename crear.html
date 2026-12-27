@@ -35,7 +35,15 @@
 </section>
 <section id="confirmar" data-vista hidden>
   <h1>Confirma tu correo</h1>
-  <p>Te mandamos un mensaje. Ábrelo, confirma tu correo y luego <a href="panel.html">entra aquí</a> para terminar tu solicitud.</p>
+  <p id="confAviso" role="status"></p>
+  <form id="fConfirmar">
+    <label id="confCorreo">Correo <input id="conf-email" type="email" autocomplete="username"></label>
+    <label id="confCodigo">Código del correo <input id="conf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
+    <label id="confPass">Contraseña <small>(8 caracteres o más)</small> <input id="conf-pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <p class="error" id="errorConfirmar" role="alert"></p>
+    <button class="principal completo" id="btnConfirmar">Confirmar</button>
+    <div class="botones"><button type="button" id="otroCodigo">Mandar otro código</button><button type="button" id="volverAlta">Cambiar mis datos</button></div>
+  </form>
 </section>
 <section id="recibida" data-vista hidden>
   <h1>Recibimos tu solicitud</h1>
@@ -47,7 +55,7 @@
 </section>
 </main>
 <script src="js/config.js"></script>
-<script src="js/api.js"></script>
-<script src="js/crear.js"></script>
+<script src="js/api.js?v=5"></script>
+<script src="js/crear.js?v=2"></script>
 </body>
 </html>

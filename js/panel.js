@@ -127,7 +127,9 @@
   $('f').addEventListener('submit', ev => {
     ev.preventDefault();
     conBoton($('btnEntrar'), $('error'), async () => {
-      await sesion.entrar($('email').value.trim(), $('pass').value);
+      $('sinConfirmar').hidden = true;
+      try { await sesion.entrar($('email').value.trim(), $('pass').value); }
+      catch (e) { $('sinConfirmar').hidden = e.codigo !== 'email_not_confirmed'; throw e; }
       $('pass').value = '';
       await abrir();
     });

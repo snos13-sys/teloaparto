@@ -10,7 +10,7 @@
     invalid_credentials: 'El correo o la contraseña no son correctos.',
     user_already_exists: 'Ya hay una cuenta con ese correo.',
     email_exists: 'Ya hay una cuenta con ese correo.',
-    email_not_confirmed: 'Falta confirmar tu correo. Busca el mensaje que te mandamos.',
+    email_not_confirmed: 'Falta confirmar tu correo con el código que te mandamos.',
     email_address_invalid: 'Ese correo no es válido.',
     weak_password: 'Esa contraseña es muy débil. Usa una más larga.',
     over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
@@ -111,9 +111,20 @@
       // Regresa false si Supabase pide confirmar el correo antes de entrar.
       async registrar(email, password) {
         const r = await pedir('/auth/v1/signup', { metodo: 'POST', datos: { email, password } });
+        // Con la confirmación prendida, un correo que ya tiene cuenta puede venir sin error y sin identidades.
+        const u = r && (r.user || r);
+        if (u && Array.isArray(u.identities) && !u.identities.length) throw new ErrorApi(TEXTOS.email_exists, 'email_exists', 422);
         if (!r || !r.access_token) return false;
         guardar(r);
         return true;
+      },
+      otroRegistro: email => pedir('/auth/v1/resend', { metodo: 'POST', datos: { type: 'signup', email } }),
+      // Confirma una cuenta nueva y deja la contraseña que escribió quien tiene el correo, por si otro la había registrado antes.
+      confirmarCorreo: (email, token) => pedir('/auth/v1/verify', { metodo: 'POST', datos: { type: 'email', email, token } }),
+      async ponerContrasena(s, password) {
+        try { await pedir('/auth/v1/user', { metodo: 'PUT', datos: { password } }, s.access_token); }
+        catch (e) { if (e.codigo !== 'same_password') throw e; }
+        guardar(s);
       },
       // Olvidó su contraseña: el código llega por correo. Supabase contesta igual si el correo no existe.
       pedirCodigo: email => pedir('/auth/v1/recover', { metodo: 'POST', datos: { email } }),
