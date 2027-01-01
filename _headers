@@ -1,0 +1,8 @@
+# Seguridad de todo el sitio (lo lee Cloudflare Pages). Lo que cada página puede cargar va en su propia etiqueta Content-Security-Policy.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(self)
+  Content-Security-Policy: frame-ancestors 'none'
