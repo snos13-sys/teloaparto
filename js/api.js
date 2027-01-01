@@ -12,7 +12,7 @@
     email_exists: 'Ya hay una cuenta con ese correo.',
     email_not_confirmed: 'Falta confirmar tu correo con el código que te mandamos.',
     email_address_invalid: 'Ese correo no es válido.',
-    weak_password: 'Esa contraseña es muy débil. Usa una más larga.',
+    weak_password: 'La contraseña debe tener mínimo 8 caracteres, con letras y números.',
     over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
     over_email_send_rate_limit: 'Demasiados intentos. Espera unos minutos.',
     otp_expired: 'El código no es correcto o ya venció.',

@@ -26,7 +26,7 @@
     <label>WhatsApp <small>(10 dígitos)</small> <input id="whatsapp" type="tel" required maxlength="20" autocomplete="tel-national"></label>
     <div id="datosCuenta">
       <label>Correo <input id="email" type="email" autocomplete="username"></label>
-      <label>Contraseña <small>(8 caracteres o más)</small> <input id="pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <label>Contraseña <small>(mínimo 8, con letras y números)</small> <input id="pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
     </div>
     <div id="filaTerminos" hidden>
       <p class="suave">Usamos tus datos para crear y atender tu tienda. Para limitar su uso, escribe a contacto@teloaparto.com.mx. <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></p>
@@ -43,7 +43,7 @@
   <form id="fConfirmar">
     <label id="confCorreo">Correo <input id="conf-email" type="email" autocomplete="username"></label>
     <label id="confCodigo">Código del correo <input id="conf-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
-    <label id="confPass">Contraseña <small>(8 caracteres o más)</small> <input id="conf-pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <label id="confPass">Contraseña <small>(mínimo 8, con letras y números)</small> <input id="conf-pass" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
     <p class="error" id="errorConfirmar" role="alert"></p>
     <button class="principal completo" id="btnConfirmar">Confirmar</button>
     <div class="botones"><button type="button" id="otroCodigo">Mandar otro código</button><button type="button" id="volverAlta">Cambiar mis datos</button></div>
@@ -59,7 +59,7 @@
 </section>
 </main>
 <script src="js/config.js?v=2"></script>
-<script src="js/api.js?v=5"></script>
+<script src="js/api.js?v=6"></script>
 <script src="js/crear.js?v=3"></script>
 </body>
 </html>

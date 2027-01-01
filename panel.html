@@ -52,7 +52,7 @@
   <form id="fCodigo" hidden>
     <p id="recAviso" role="status"></p>
     <label id="recCampo">Código del correo <input id="rec-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
-    <label>Contraseña nueva <small>(8 caracteres o más)</small> <input id="rec-pass" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <label>Contraseña nueva <small>(mínimo 8, con letras y números)</small> <input id="rec-pass" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
     <p class="error" id="errorCodigo" role="alert"></p>
     <button class="principal completo" id="cambiarPass">Cambiar contraseña</button>
     <p><button type="button" class="liga" id="otroCodigo">No me llegó, mandar otro</button></p>
@@ -151,7 +151,7 @@
   <h1>Cambiar contraseña</h1>
   <form id="fPass">
     <label>Contraseña actual <input id="passActual" type="password" autocomplete="current-password" required></label>
-    <label>Contraseña nueva <small>(8 caracteres o más)</small> <input id="passNueva" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <label>Contraseña nueva <small>(mínimo 8, con letras y números)</small> <input id="passNueva" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
     <label>Repite la nueva <input id="passOtra" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
     <p class="error" id="errorPass" role="alert"></p>
     <p id="passListo" role="status"></p>
@@ -300,7 +300,7 @@
 </main>
 <div id="ticket"></div>
 <script src="js/config.js?v=2"></script>
-<script src="js/api.js?v=5"></script>
+<script src="js/api.js?v=6"></script>
 <script src="js/fotos.js"></script>
 <script src="js/productos.js?v=7"></script>
 <script src="js/medidas.js?v=2"></script>
